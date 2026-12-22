@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'backend/backend.dart';
@@ -20,9 +21,14 @@ Future<void> main() async {
   await GoogleFonts.pendingFonts().timeout(const Duration(seconds: 5)).catchError((_) => const <void>[]);
 
   final backend = await startBackend();
+  final prefs = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
-      overrides: [backendProvider.overrideWith(() => BackendController(backend))],
+      overrides: [
+        backendProvider.overrideWith(() => BackendController(backend)),
+        preferencesProvider.overrideWithValue(prefs),
+        deviceLocaleProvider.overrideWithValue(WidgetsBinding.instance.platformDispatcher.locale),
+      ],
       child: const IceRollsApp(),
     ),
   );

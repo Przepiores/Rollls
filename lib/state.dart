@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'backend/backend.dart';
 import 'backend/offline_backend.dart';
@@ -13,18 +14,47 @@ export 'backend/backend.dart' show Session;
 /// Ustawienia i stan klienta. Dane idą z [Backend]: lokalnie w prototypie,
 /// z Firebase, gdy aplikacja ma konfigurację (patrz `main.dart`).
 
+/// Zapisane ustawienia telefonu. `main.dart` podaje je przed startem;
+/// w testach null, więc nic się nie zapisuje.
+final preferencesProvider = Provider<SharedPreferences?>((ref) => null);
+
+/// Język telefonu, podawany w `main.dart`. Domyślnie polski.
+final deviceLocaleProvider = Provider<Locale>((ref) => const Locale('pl'));
+
+/// Język aplikacji wybrany z listy obsługiwanych: polski telefon → PL, każdy inny → EN.
+Locale appLocaleFor(Locale device) => device.languageCode == 'pl' ? const Locale('pl') : const Locale('en');
+
+const _localeKey = 'locale';
+const _themeKey = 'themeMode';
+
 class LocaleNotifier extends Notifier<Locale> {
+  /// Zapisany wybór, a przy pierwszym starcie język telefonu.
   @override
-  Locale build() => const Locale('pl');
-  void set(Locale locale) => state = locale;
+  Locale build() {
+    final saved = ref.watch(preferencesProvider)?.getString(_localeKey);
+    if (saved == 'pl' || saved == 'en') return Locale(saved!);
+    return appLocaleFor(ref.watch(deviceLocaleProvider));
+  }
+
+  void set(Locale locale) {
+    state = locale;
+    ref.read(preferencesProvider)?.setString(_localeKey, locale.languageCode);
+  }
 }
 
 final localeProvider = NotifierProvider<LocaleNotifier, Locale>(LocaleNotifier.new);
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() => ThemeMode.system;
-  void set(ThemeMode mode) => state = mode;
+  ThemeMode build() {
+    final saved = ref.watch(preferencesProvider)?.getString(_themeKey);
+    return ThemeMode.values.asNameMap()[saved] ?? ThemeMode.system;
+  }
+
+  void set(ThemeMode mode) {
+    state = mode;
+    ref.read(preferencesProvider)?.setString(_themeKey, mode.name);
+  }
 }
 
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
