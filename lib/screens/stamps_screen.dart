@@ -58,7 +58,9 @@ class _Card extends ConsumerWidget {
           style: text.titleLarge?.copyWith(color: Theme.of(context).colorScheme.primary),
           textAlign: TextAlign.center,
         ),
-        Text(l.stampsProgress(card.stamps, 10), textAlign: TextAlign.center, style: text.bodyMedium),
+        Text(l.stampsProgress(card.onCard, StampCard.goal), textAlign: TextAlign.center, style: text.bodyMedium),
+        if (card.carryOver > 0)
+          Text(l.stampsCarryOver(card.carryOver), textAlign: TextAlign.center, style: text.bodyMedium),
         // Z Firebase na planie Spark klient nie skanuje kodów sam, tylko pokazuje swój kod przy ladzie.
         if (ref.watch(stampCodeServiceProvider) != null) ...[
           const SizedBox(height: 18),
@@ -114,7 +116,7 @@ class _SignIn extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final backend = ref.read(backendProvider);
+    final backend = ref.watch(backendProvider);
     Future<void> google() async {
       try {
         await backend.signInWithGoogle();
@@ -125,6 +127,24 @@ class _SignIn extends ConsumerWidget {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(authErrorText(l, e))));
       }
+    }
+
+    if (backend.isOffline) {
+      return ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          const Opacity(
+            opacity: 0.35,
+            child: IgnorePointer(child: StampCardView(card: StampCard())),
+          ),
+          const SizedBox(height: 24),
+          const Icon(Icons.cloud_off_outlined, size: 40),
+          const SizedBox(height: 8),
+          Text(l.offlineTitle, style: text.headlineSmall, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text(l.offlineBody, style: text.bodyLarge, textAlign: TextAlign.center),
+        ],
+      );
     }
 
     return ListView(

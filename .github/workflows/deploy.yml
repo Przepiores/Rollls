@@ -29,6 +29,10 @@ jobs:
 
       - run: flutter pub get
 
+      # Nie wdrażamy strony, która nie przechodzi analizy i testów.
+      - run: flutter analyze
+      - run: flutter test
+
       # Strona leży pod https://przepiores.github.io/Rollls/, stąd base-href.
       - run: flutter build web --release --base-href "/Rollls/"
 

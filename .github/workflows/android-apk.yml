@@ -1,8 +1,10 @@
 name: APK na Androida (testy)
 
+# Z main po każdym scaleniu i ręcznie (Actions → APK na Androida → Run workflow,
+# można wybrać dowolny branch). Nie na każdy push do branchy roboczych.
 on:
   push:
-    branches: [main, prototyp, 'claude/**']
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -31,9 +33,35 @@ jobs:
 
       - run: flutter pub get
 
-      # Release podpisany kluczem debug (patrz android/app/build.gradle.kts),
-      # wystarczy do instalacji na telefonie do testów.
+      # Stały klucz podpisu z sekretów repozytorium (Settings → Secrets and variables → Actions):
+      #   ANDROID_KEYSTORE_BASE64   – plik .jks zakodowany base64
+      #   ANDROID_KEYSTORE_PASSWORD – hasło do pliku
+      #   ANDROID_KEY_ALIAS         – alias klucza (np. icerolls)
+      #   ANDROID_KEY_PASSWORD      – hasło klucza
+      # Ten sam klucz przy każdej wersji pozwala instalować aktualizacje bez odinstalowania.
+      - name: Klucz podpisu
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Brak sekretu ANDROID_KEYSTORE_BASE64: APK podpisany kluczem debug."
+            echo "signed=debug" >> "$GITHUB_OUTPUT"
+          else
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "signed=release" >> "$GITHUB_OUTPUT"
+          fi
+
       - run: flutter build apk --release
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Usuń klucz z dysku
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
 
       - name: Nazwa pliku
         id: name
@@ -56,5 +84,6 @@ jobs:
           prerelease: true
           body: |
             Plik APK do testów z brancha `${{ github.ref_name }}`, commit ${{ github.sha }}.
+            Podpis: ${{ steps.keystore.outputs.signed == 'release' && 'stały klucz sklepu' || 'klucz debug (brak sekretów)' }}.
             Pobierz plik .apk na telefonie z Androidem i otwórz go, aby zainstalować.
           files: ice-rolls-test-${{ steps.name.outputs.short }}.apk

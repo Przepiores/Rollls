@@ -201,8 +201,8 @@ class _CustomerCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final card = customer.card;
-    // Reguły bazy przyjmują 1–5 pieczątek naraz i najwyżej do pełnej karty.
-    final maxCount = card.remaining < StampCode.maxStamps ? card.remaining : StampCode.maxStamps;
+    // Reguły bazy przyjmują 1–5 pieczątek naraz. Ponad 10 tworzy nadwyżkę na następną kartę.
+    final maxCount = card.room < StampCode.maxStamps ? card.room : StampCode.maxStamps;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -210,8 +210,13 @@ class _CustomerCard extends StatelessWidget {
         if (customer.email != null) Text(customer.email!, style: text.bodyMedium),
         const SizedBox(height: 14),
         StampCardView(card: card, compact: true),
+        if (card.carryOver > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(l.stampsCarryOver(card.carryOver), textAlign: TextAlign.center, style: text.bodyMedium),
+          ),
         const SizedBox(height: 16),
-        if (card.rewardReady)
+        if (card.rewardReady) ...[
           FilledButton.icon(
             style: FilledButton.styleFrom(
               backgroundColor: RollColors.lime,
@@ -221,8 +226,10 @@ class _CustomerCard extends StatelessWidget {
             onPressed: busy ? null : onRedeem,
             icon: const Icon(Icons.icecream),
             label: Text(l.redeemReward),
-          )
-        else
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (maxCount > 0)
           Row(
             children: [
               IconButton.outlined(

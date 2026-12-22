@@ -35,16 +35,31 @@ void main() {
   });
 
   group('karta pieczątek', () {
-    test('nie przekracza 10 i daje nagrodę', () {
+    test('nadwyżka ponad 10 nie przepada', () {
       final c = const StampCard(stamps: 8).addStamps(5);
-      expect(c.stamps, 10);
+      expect(c.stamps, 13);
+      expect(c.onCard, 10);
+      expect(c.carryOver, 3);
       expect(c.rewardReady, isTrue);
+    });
+
+    test('nie więcej niż limit na koncie', () {
+      expect(const StampCard(stamps: 28).addStamps(5).stamps, StampCard.maxStamps);
+      expect(const StampCard(stamps: StampCard.maxStamps).room, 0);
     });
 
     test('wydanie nagrody zeruje kartę i liczy nagrody', () {
       final c = const StampCard(stamps: 10, rewardsRedeemed: 2).redeem();
       expect(c.stamps, 0);
       expect(c.rewardsRedeemed, 3);
+    });
+
+    test('po nagrodzie nadwyżka zostaje na nowej karcie', () {
+      final c = const StampCard(stamps: 13, rewardsRedeemed: 0).redeem();
+      expect(c.stamps, 3);
+      expect(c.carryOver, 0);
+      expect(c.rewardsRedeemed, 1);
+      expect(c.rewardReady, isFalse);
     });
 
     test('bez pełnej karty nagrody nie da się wydać', () {

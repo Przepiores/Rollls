@@ -29,6 +29,8 @@ class FirebaseBackend implements Backend {
 
   @override
   bool get isRemote => true;
+  @override
+  bool get isOffline => false;
 
   /// Dokumenty kolekcji posortowane po `sortOrder`.
   Stream<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _sorted(String collection) =>
@@ -88,6 +90,8 @@ class FirebaseBackend implements Backend {
             out.add(null);
             return;
           }
+          // Start z aktywną sesją: dokończ profil, jeśli przy logowaniu się nie udało.
+          unawaited(_ensureProfile(user).catchError((Object e) => debugPrint('Profil użytkownika: $e')));
           Map<String, dynamic>? profile;
           String? role;
           void emit() => out.add(
@@ -97,6 +101,7 @@ class FirebaseBackend implements Backend {
               email: user.email,
               role: role,
               marketingConsent: profile?['marketingConsent'] == true,
+              hasPassword: user.providerData.any((p) => p.providerId == 'password'),
             ),
           );
           emit();
@@ -152,23 +157,32 @@ class FirebaseBackend implements Backend {
     );
   });
 
-  /// Tworzy profil przy pierwszym logowaniu.
-  Future<void> _afterSignIn(User user, {String? name}) async {
+  /// Tworzy profil, jeśli go nie ma: po logowaniu i przy każdym starcie z aktywną
+  /// sesją (gdy wcześniej się nie udało). Błąd idzie dalej, do ekranu logowania.
+  ///
+  /// Transakcja, bo logowanie i nasłuch sesji mogą wołać to jednocześnie,
+  /// a drugi `set` na istniejącym profilu reguły by odrzuciły.
+  Future<void> _ensureProfile(User user, {String? name}) async {
     final ref = _db.doc('users/${user.uid}');
-    try {
-      final snap = await ref.get();
-      if (!snap.exists) {
-        await ref.set({
-          'displayName': name ?? user.displayName ?? user.email?.split('@').first ?? '',
-          'email': user.email,
-          'marketingConsent': false,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      }
-    } catch (e) {
-      debugPrint('Profil użytkownika: $e');
+    final created = await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      if (snap.exists) return false;
+      tx.set(ref, {
+        'displayName': _trimName(name ?? user.displayName ?? user.email?.split('@').first ?? ''),
+        'email': user.email,
+        'marketingConsent': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return true;
+    });
+    // Przy rejestracji nasłuch sesji mógł założyć profil chwilę wcześniej, jeszcze bez imienia.
+    if (!created && name != null && name.isNotEmpty) {
+      await ref.update({'displayName': _trimName(name)});
     }
   }
+
+  /// Reguły przyjmują imię do 80 znaków.
+  static String _trimName(String name) => name.length > 80 ? name.substring(0, 80) : name;
 
   Future<T> _guard<T>(Future<T> Function() body) async {
     try {
@@ -184,6 +198,7 @@ class FirebaseBackend implements Backend {
         'invalid-email' => AuthError.invalidEmail,
         'popup-closed-by-user' || 'cancelled-popup-request' || 'web-context-canceled' => AuthError.cancelled,
         'network-request-failed' => AuthError.network,
+        'requires-recent-login' || 'user-mismatch' => AuthError.requiresRecentLogin,
         _ => AuthError.unknown,
       });
     }
@@ -192,7 +207,7 @@ class FirebaseBackend implements Backend {
   @override
   Future<void> signInWithEmail(String email, String password) => _guard(() async {
     final cred = await _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
-    await _afterSignIn(cred.user!);
+    await _ensureProfile(cred.user!);
   });
 
   @override
@@ -201,7 +216,7 @@ class FirebaseBackend implements Backend {
         final cred = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: password);
         final user = cred.user!;
         await user.updateDisplayName(name.trim());
-        await _afterSignIn(user, name: name.trim());
+        await _ensureProfile(user, name: name.trim());
         try {
           await user.sendEmailVerification();
         } catch (_) {}
@@ -214,7 +229,7 @@ class FirebaseBackend implements Backend {
   Future<void> signInWithGoogle() => _guard(() async {
     final provider = GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'});
     final cred = kIsWeb ? await _auth.signInWithPopup(provider) : await _auth.signInWithProvider(provider);
-    await _afterSignIn(cred.user!);
+    await _ensureProfile(cred.user!);
   });
 
   @override
@@ -224,8 +239,28 @@ class FirebaseBackend implements Backend {
   Future<void> setMarketingConsent(bool value) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
-    await _db.doc('users/$uid').update({'marketingConsent': value});
+    // Data zgody (dowód jej udzielenia). Po wycofaniu zgody pole jest czyszczone.
+    await _db.doc('users/$uid').update({
+      'marketingConsent': value,
+      'marketingConsentAt': value ? FieldValue.serverTimestamp() : null,
+    });
   }
+
+  @override
+  Future<void> deleteAccount({String? password}) => _guard(() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    // Firebase usuwa konto tylko po świeżym logowaniu, więc logujemy ponownie od razu.
+    if (password != null) {
+      await user.reauthenticateWithCredential(EmailAuthProvider.credential(email: user.email!, password: password));
+    } else {
+      final provider = GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'});
+      kIsWeb ? await user.reauthenticateWithPopup(provider) : await user.reauthenticateWithProvider(provider);
+    }
+    // Najpierw profil z pieczątkami (reguły wymagają zalogowania), potem konto.
+    await _db.doc('users/${user.uid}').delete();
+    await user.delete();
+  });
 
   /// Zmiana karty klienta razem z wpisem do dziennika, w jednej transakcji.
   /// Reguły pozwalają na nią tylko adminowi i tylko w granicach karty.
@@ -233,6 +268,8 @@ class FirebaseBackend implements Backend {
     final me = _auth.currentUser?.uid;
     final ref = _db.doc('users/$uid');
     await _db.runTransaction((tx) async {
+      // Reguły wymagają, by karta wskazywała wpis dziennika dodany w tej samej transakcji.
+      final audit = _db.collection('auditLog').doc();
       final snap = await tx.get(ref);
       if (!snap.exists) throw StateError('Nie ma klienta $uid');
       final before = Codec.stampCardFrom(snap.data());
@@ -241,13 +278,15 @@ class FirebaseBackend implements Backend {
         'stamps': after.stamps,
         'rewardsRedeemed': after.rewardsRedeemed,
         'lastStampAt': FieldValue.serverTimestamp(),
+        'lastAuditId': audit.id,
       });
-      tx.set(_db.collection('auditLog').doc(), {
+      tx.set(audit, {
         'uid': me,
         'action': action,
         'path': 'users/$uid',
         'stampsBefore': before.stamps,
         'stampsAfter': after.stamps,
+        'rewardsAfter': after.rewardsRedeemed,
         'at': FieldValue.serverTimestamp(),
       });
     });
@@ -263,10 +302,26 @@ class FirebaseBackend implements Backend {
   });
 
   @override
+  Future<bool> hasMenuData() async =>
+      (await _db.collection('categories').limit(1).get(const GetOptions(source: Source.server))).docs.isNotEmpty;
+
+  @override
   Future<int> uploadBundledData() async {
+    // Id dokumentów, które już są w bazie. Pytamy serwer, nie pamięć podręczną,
+    // żeby nie nadpisać zmian zrobionych z innego urządzenia.
+    const server = GetOptions(source: Source.server);
+    final existing = <String>{};
+    for (final name in ['categories', 'menuItems', 'promotions']) {
+      for (final d in (await _db.collection(name).get(server)).docs) {
+        existing.add('$name/${d.id}');
+      }
+    }
+    if ((await _db.doc('shop/settings').get(server)).exists) existing.add('shop/settings');
+
     final batch = _db.batch();
     var count = 0;
     void put(String path, Map<String, dynamic> data) {
+      if (existing.contains(path)) return;
       batch.set(_db.doc(path), data);
       count++;
     }
@@ -281,6 +336,7 @@ class FirebaseBackend implements Backend {
       put('promotions/${p.id}', Codec.promotion(p, i * 10));
     }
     put('shop/settings', Codec.shop(bundled.shop));
+    if (count == 0) return 0;
     // Jedna partia zapisów mieści do 500 dokumentów, menu ma mniej.
     await batch.commit();
     await _db.collection('auditLog').add({

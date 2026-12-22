@@ -3,29 +3,81 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../backend/backend.dart';
 import '../data/opening_hours.dart';
+import '../data/warsaw_time.dart';
 import '../l10n/app_localizations.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'home_screen.dart';
+import 'login_screen.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
   Future<void> _open(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
+  /// Potwierdzenie, ponowne logowanie (hasło albo Google) i usunięcie konta.
+  Future<void> _deleteAccount(BuildContext context, WidgetRef ref, Session session) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final password = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.deleteAccount),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.deleteAccountBody),
+            const SizedBox(height: 12),
+            Text(session.hasPassword ? l.deleteAccountPassword : l.deleteAccountGoogle),
+            if (session.hasPassword)
+              TextField(
+                controller: password,
+                obscureText: true,
+                autofocus: true,
+                decoration: InputDecoration(labelText: l.loginPassword),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.deleteAccountConfirm),
+          ),
+        ],
+      ),
+    );
+    final pass = password.text;
+    password.dispose();
+    if (ok != true) return;
+    try {
+      await ref.read(backendProvider).deleteAccount(password: session.hasPassword ? pass : null);
+      messenger.showSnackBar(SnackBar(content: Text(l.deleteAccountDone)));
+    } on AuthException catch (e) {
+      if (e.error != AuthError.cancelled) messenger.showSnackBar(SnackBar(content: Text(authErrorText(l, e))));
+    } catch (e) {
+      debugPrint('deleteAccount: $e');
+      messenger.showSnackBar(SnackBar(content: Text(l.actionFailed)));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final session = ref.watch(sessionProvider);
     final shop = ref.watch(shopProvider);
-    final backend = ref.read(backendProvider);
+    final backend = ref.watch(backendProvider);
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
     final text = Theme.of(context).textTheme;
     final days = l.days.split(',');
-    final now = DateTime.now();
+    final now = warsawNow();
     final today = now.weekday - 1;
     final special = upcomingSpecialDays(shop.specialDays, now, days: 21);
 
@@ -171,7 +223,18 @@ class MoreScreen extends ConsumerWidget {
                 onTap: () => context.push('/admin'),
               ),
             ListTile(leading: const Icon(Icons.logout), title: Text(l.logout), onTap: backend.signOut),
+            ListTile(
+              leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
+              title: Text(l.deleteAccount, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              onTap: () => _deleteAccount(context, ref, session),
+            ),
           ],
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(l.privacyPolicy),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/privacy'),
+          ),
         ],
       ),
     );
