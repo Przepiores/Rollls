@@ -196,5 +196,9 @@
   "hoursAddSpecial": "Dodaj dzień",
   "hoursBadRange": "Zamknięcie musi być po otwarciu",
   "hoursChanges": "Zmiany godzin",
-  "hoursDuplicate": "Ten dzień jest już na liście"
+  "hoursDuplicate": "Ten dzień jest już na liście",
+  "offlineTitle": "Brak połączenia z serwerem",
+  "offlineBody": "Pokazujemy menu zapisane w aplikacji. Logowanie i pieczątki wrócą po połączeniu.",
+  "offlineRetry": "Spróbuj ponownie",
+  "offlineStillDown": "Nadal brak połączenia"
 }

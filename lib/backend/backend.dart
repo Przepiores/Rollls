@@ -86,8 +86,12 @@ class AuthException implements Exception {
 /// [LocalBackend] działa bez internetu na danych z `lib/data`.
 /// `FirebaseBackend` czyta to samo z Firestore, gdy aplikacja ma konfigurację Firebase.
 abstract interface class Backend {
-  /// True, gdy dane idą z Firebase.
+  /// True, gdy dane idą z Firebase (także gdy chwilowo nie ma z nim połączenia).
   bool get isRemote;
+
+  /// True, gdy Firebase jest skonfigurowany, ale nie udało się połączyć:
+  /// menu tylko do odczytu, bez logowania i pieczątek.
+  bool get isOffline;
 
   Stream<List<MenuCategory>> categories();
   Stream<List<MenuItem>> menuItems();
@@ -176,6 +180,8 @@ class LocalBackend implements Backend {
 
   @override
   bool get isRemote => false;
+  @override
+  bool get isOffline => false;
 
   @override
   Stream<List<MenuCategory>> categories() => _categories.stream;

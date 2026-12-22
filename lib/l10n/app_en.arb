@@ -184,5 +184,9 @@
   "hoursAddSpecial": "Add day",
   "hoursBadRange": "Closing must be after opening",
   "hoursChanges": "Changed hours",
-  "hoursDuplicate": "This day is already on the list"
+  "hoursDuplicate": "This day is already on the list",
+  "offlineTitle": "No connection to the server",
+  "offlineBody": "Showing the menu saved in the app. Sign-in and stamps will be back once connected.",
+  "offlineRetry": "Try again",
+  "offlineStillDown": "Still no connection"
 }

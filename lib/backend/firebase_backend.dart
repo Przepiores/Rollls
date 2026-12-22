@@ -29,6 +29,8 @@ class FirebaseBackend implements Backend {
 
   @override
   bool get isRemote => true;
+  @override
+  bool get isOffline => false;
 
   /// Dokumenty kolekcji posortowane po `sortOrder`.
   Stream<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _sorted(String collection) =>

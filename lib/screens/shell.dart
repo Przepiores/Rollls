@@ -5,6 +5,7 @@ import '../data/shop_data.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/offline_banner.dart';
 
 /// Każda zakładka podświetla się kolorem innej rolki z logo (pasek i spiralka w nagłówku).
 const _tabColors = [RollColors.lime, RollColors.pink, RollColors.yellow, RollColors.sky];
@@ -22,6 +23,7 @@ class AppShell extends StatelessWidget {
       body: Column(
         children: [
           BrandHeader(title: titles[shell.currentIndex], color: color),
+          const OfflineBanner(),
           // Nagłówek zajmuje już górną krawędź ekranu, więc zakładki nie dodają jej drugi raz.
           Expanded(
             child: MediaQuery.removePadding(context: context, removeTop: true, child: shell),

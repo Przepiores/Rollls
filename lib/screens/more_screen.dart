@@ -20,7 +20,7 @@ class MoreScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final session = ref.watch(sessionProvider);
     final shop = ref.watch(shopProvider);
-    final backend = ref.read(backendProvider);
+    final backend = ref.watch(backendProvider);
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
     final text = Theme.of(context).textTheme;

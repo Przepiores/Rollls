@@ -29,9 +29,10 @@ abstract final class FirebaseConfig {
   );
 
   /// Ustaw `--dart-define=BACKEND=local`, żeby wymusić dane lokalne mimo konfiguracji.
-  static const _forceLocal = String.fromEnvironment('BACKEND') == 'local';
+  /// Tylko wtedy aplikacja działa w trybie demo (konto właściciela, przykładowe pieczątki).
+  static const forceLocal = String.fromEnvironment('BACKEND') == 'local';
 
-  static bool get isConfigured => !_forceLocal && projectId.isNotEmpty && apiKey.isNotEmpty && currentOptions != null;
+  static bool get isConfigured => projectId.isNotEmpty && apiKey.isNotEmpty && currentOptions != null;
 
   static FirebaseOptions? get currentOptions {
     final appId = kIsWeb

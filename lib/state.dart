@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'backend/backend.dart';
+import 'backend/offline_backend.dart';
 import 'data/menu_data.dart' as bundled;
 import 'data/models.dart';
 import 'data/shop_data.dart' as bundled;
@@ -28,8 +29,29 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
 
-/// Podmieniany w `main.dart` na `FirebaseBackend`, gdy jest konfiguracja Firebase.
-final backendProvider = Provider<Backend>((ref) => LocalBackend());
+/// Źródło danych. `main.dart` wybiera je przy starcie: `FirebaseBackend`,
+/// `OfflineBackend` (Firebase nie wstał) albo `LocalBackend` (tylko `BACKEND=local`).
+/// Domyślny [LocalBackend] służy testom.
+class BackendController extends Notifier<Backend> {
+  BackendController([this._initial]);
+  final Backend? _initial;
+
+  @override
+  Backend build() => _initial ?? LocalBackend();
+
+  /// Ponowna próba połączenia z Firebase z ekranu „Brak połączenia”.
+  /// Zwraca true, gdy się udało.
+  Future<bool> retry() async {
+    final current = state;
+    if (current is! OfflineBackend) return true;
+    final next = await current.reconnect();
+    if (next == null) return false;
+    state = next;
+    return true;
+  }
+}
+
+final backendProvider = NotifierProvider<BackendController, Backend>(BackendController.new);
 
 // Menu, promocje i lokal. Zanim baza odpowie (albo gdy jest pusta lub bez sieci),
 // pokazujemy dane wbudowane w aplikację, żeby ekran nigdy nie był pusty.
