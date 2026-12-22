@@ -101,6 +101,7 @@ class FirebaseBackend implements Backend {
               email: user.email,
               role: role,
               marketingConsent: profile?['marketingConsent'] == true,
+              hasPassword: user.providerData.any((p) => p.providerId == 'password'),
             ),
           );
           emit();
@@ -197,6 +198,7 @@ class FirebaseBackend implements Backend {
         'invalid-email' => AuthError.invalidEmail,
         'popup-closed-by-user' || 'cancelled-popup-request' || 'web-context-canceled' => AuthError.cancelled,
         'network-request-failed' => AuthError.network,
+        'requires-recent-login' || 'user-mismatch' => AuthError.requiresRecentLogin,
         _ => AuthError.unknown,
       });
     }
@@ -237,8 +239,28 @@ class FirebaseBackend implements Backend {
   Future<void> setMarketingConsent(bool value) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
-    await _db.doc('users/$uid').update({'marketingConsent': value});
+    // Data zgody (dowód jej udzielenia). Po wycofaniu zgody pole jest czyszczone.
+    await _db.doc('users/$uid').update({
+      'marketingConsent': value,
+      'marketingConsentAt': value ? FieldValue.serverTimestamp() : null,
+    });
   }
+
+  @override
+  Future<void> deleteAccount({String? password}) => _guard(() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    // Firebase usuwa konto tylko po świeżym logowaniu, więc logujemy ponownie od razu.
+    if (password != null) {
+      await user.reauthenticateWithCredential(EmailAuthProvider.credential(email: user.email!, password: password));
+    } else {
+      final provider = GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'});
+      kIsWeb ? await user.reauthenticateWithPopup(provider) : await user.reauthenticateWithProvider(provider);
+    }
+    // Najpierw profil z pieczątkami (reguły wymagają zalogowania), potem konto.
+    await _db.doc('users/${user.uid}').delete();
+    await user.delete();
+  });
 
   /// Zmiana karty klienta razem z wpisem do dziennika, w jednej transakcji.
   /// Reguły pozwalają na nią tylko adminowi i tylko w granicach karty.

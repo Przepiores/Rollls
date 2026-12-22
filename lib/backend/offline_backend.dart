@@ -59,6 +59,8 @@ class OfflineBackend implements Backend {
   Future<void> signOut() async {}
   @override
   Future<void> setMarketingConsent(bool value) => Future.error(_offline);
+  @override
+  Future<void> deleteAccount({String? password}) => Future.error(_offline);
 
   @override
   Future<void> addStamps(String uid, int count) => Future.error(_offline);

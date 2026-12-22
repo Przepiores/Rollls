@@ -192,5 +192,15 @@
   "uploadMenuHasData": "The database already has a menu. You can only add items that are missing from it (e.g. deleted by mistake). Your changes from the panel stay as they are.",
   "uploadMissingButton": "Add missing items",
   "uploadMissingConfirm": "Add missing items from the app? Items you deleted on purpose in the panel will come back too.",
-  "uploadMissingConfirmButton": "Add"
+  "uploadMissingConfirmButton": "Add",
+  "privacyPolicy": "Privacy policy",
+  "privacyDraft": "DRAFT for review: this text is not approved yet.",
+  "privacyUpdated": "Last updated: {date}",
+  "deleteAccount": "Delete account",
+  "deleteAccountBody": "We will delete your account, name, e-mail and all stamps. This cannot be undone.",
+  "deleteAccountGoogle": "To confirm, sign in with Google once more.",
+  "deleteAccountPassword": "To confirm, enter your password.",
+  "deleteAccountConfirm": "Delete forever",
+  "deleteAccountDone": "Your account has been deleted.",
+  "authRecentLogin": "Sign in again and try once more."
 }

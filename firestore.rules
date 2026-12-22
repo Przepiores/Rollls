@@ -109,9 +109,20 @@ service cloud.firestore {
         && profileOk()
         && request.resource.data.get('email', null) == request.auth.token.get('email', null)
         && request.resource.data.createdAt == request.time;
+      // Zgoda marketingowa zawsze z datą udzielenia; po wycofaniu data jest czyszczona.
+      function consentDateOk() {
+        let data = request.resource.data;
+        let given = data.marketingConsent == true && data.get('marketingConsentAt', null) == request.time;
+        let withdrawn = data.marketingConsent == false && data.get('marketingConsentAt', null) == null;
+        return !changed().hasAny(['marketingConsent', 'marketingConsentAt'])
+          || (changed().hasAll(['marketingConsent']) && (given || withdrawn));
+      }
       allow update: if signedIn() && request.auth.uid == uid
-        && changed().hasOnly(['displayName', 'marketingConsent'])
-        && profileOk();
+        && changed().hasOnly(['displayName', 'marketingConsent', 'marketingConsentAt'])
+        && profileOk()
+        && consentDateOk();
+      // Klient usuwa swoje konto razem z pieczątkami (RODO).
+      allow delete: if signedIn() && request.auth.uid == uid;
       allow update: if isStaff()
         && changed().hasOnly(['stamps', 'rewardsRedeemed', 'lastStampAt', 'lastAuditId'])
         && stampsAfter() is int && rewardsAfter() is int

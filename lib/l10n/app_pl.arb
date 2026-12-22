@@ -204,5 +204,16 @@
   "uploadMenuHasData": "Baza ma już menu. Możesz dopisać tylko pozycje, których w niej brakuje (np. usunięte przez pomyłkę). Twoje zmiany z panelu zostaną bez zmian.",
   "uploadMissingButton": "Dopisz brakujące pozycje",
   "uploadMissingConfirm": "Dopisać brakujące pozycje z aplikacji? Pozycje usunięte celowo w panelu też wrócą do menu.",
-  "uploadMissingConfirmButton": "Dopisz"
+  "uploadMissingConfirmButton": "Dopisz",
+  "privacyPolicy": "Polityka prywatności",
+  "privacyDraft": "SZKIC do sprawdzenia: ta treść nie jest jeszcze zatwierdzona.",
+  "privacyUpdated": "Ostatnia zmiana: {date}",
+  "@privacyUpdated": {"placeholders": {"date": {"type": "String"}}},
+  "deleteAccount": "Usuń konto",
+  "deleteAccountBody": "Usuniemy Twoje konto, imię, e-mail i wszystkie pieczątki. Tego nie da się cofnąć.",
+  "deleteAccountGoogle": "Aby potwierdzić, zaloguj się jeszcze raz przez Google.",
+  "deleteAccountPassword": "Aby potwierdzić, wpisz hasło.",
+  "deleteAccountConfirm": "Usuń na zawsze",
+  "deleteAccountDone": "Konto zostało usunięte.",
+  "authRecentLogin": "Zaloguj się ponownie i spróbuj jeszcze raz."
 }

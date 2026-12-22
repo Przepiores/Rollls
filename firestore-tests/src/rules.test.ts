@@ -114,13 +114,29 @@ test("rola: każdy widzi tylko swój dokument admins", async () => {
 test("klient nie dopisze sobie pieczątek", async () => {
   await assertSucceeds(getDoc(doc(customer(), "users/ala")));
   await assertFails(getDoc(doc(customer("ola"), "users/ala")));
-  await assertSucceeds(updateDoc(doc(customer(), "users/ala"), { marketingConsent: true }));
   await assertFails(updateDoc(doc(customer(), "users/ala"), stampUpdate(4, 0)));
   await assertFails(changeCard(customer(), "ala", "ala", 3, 4, 0));
   await assertFails(updateDoc(doc(customer(), "users/ala"), { role: "owner" }));
   const profile = { displayName: "Ola", email: "ola@example.com", marketingConsent: false, createdAt: serverTimestamp() };
   await assertFails(setDoc(doc(customer("ola"), "users/ola"), { ...profile, stamps: 10 }));
   await assertSucceeds(setDoc(doc(customer("ola"), "users/ola"), profile));
+});
+
+test("zgoda marketingowa zawsze z datą", async () => {
+  await assertFails(updateDoc(doc(customer(), "users/ala"), { marketingConsent: true }));
+  await assertFails(updateDoc(doc(customer(), "users/ala"), { marketingConsent: true, marketingConsentAt: null }));
+  await assertSucceeds(updateDoc(doc(customer(), "users/ala"), { marketingConsent: true, marketingConsentAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(customer(), "users/ala"), { marketingConsentAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(customer(), "users/ala"), { marketingConsent: false, marketingConsentAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(customer(), "users/ala"), { marketingConsent: false, marketingConsentAt: null }));
+  await assertSucceeds(updateDoc(doc(customer(), "users/ala"), { displayName: "Alicja" }));
+});
+
+test("klient usuwa tylko swoje konto", async () => {
+  await assertFails(deleteDoc(doc(customer("ola"), "users/ala")));
+  await assertFails(deleteDoc(doc(staff(), "users/ala")));
+  await assertFails(deleteDoc(doc(owner(), "users/ala")));
+  await assertSucceeds(deleteDoc(doc(customer(), "users/ala")));
 });
 
 test("e-mail w nowym profilu musi być ten z tokenu", async () => {

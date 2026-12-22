@@ -13,6 +13,7 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/menu_screen.dart';
 import 'screens/more_screen.dart';
+import 'screens/privacy_screen.dart';
 import 'screens/scan_screen.dart';
 import 'screens/shell.dart';
 import 'screens/stamps_screen.dart';
@@ -67,6 +68,7 @@ GoRouter _buildRouter() => GoRouter(
     ),
     GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+    GoRoute(path: '/privacy', builder: (_, _) => const PrivacyScreen()),
   ],
 );
 

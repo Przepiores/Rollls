@@ -7,7 +7,14 @@ import '../loyalty/stamp_claims.dart';
 
 /// Zalogowany użytkownik.
 class Session {
-  const Session({required this.uid, required this.name, this.email, this.role, this.marketingConsent = false});
+  const Session({
+    required this.uid,
+    required this.name,
+    this.email,
+    this.role,
+    this.marketingConsent = false,
+    this.hasPassword = false,
+  });
 
   final String uid;
   final String name;
@@ -16,6 +23,10 @@ class Session {
   /// `owner`, `staff` albo null dla klienta. W Firebase to custom claim `role`.
   final String? role;
   final bool marketingConsent;
+
+  /// Konto z hasłem (e-mail). Przed usunięciem konta trzeba wtedy podać hasło,
+  /// a przy koncie Google zalogować się ponownie przez Google.
+  final bool hasPassword;
 
   bool get isStaff => role == 'staff' || role == 'owner';
   bool get isOwner => role == 'owner';
@@ -26,6 +37,7 @@ class Session {
     email: email,
     role: role,
     marketingConsent: marketingConsent ?? this.marketingConsent,
+    hasPassword: hasPassword,
   );
 }
 
@@ -72,7 +84,16 @@ class AdminPromotion {
 
 /// Błąd logowania pokazywany klientowi.
 
-enum AuthError { invalidCredentials, emailInUse, weakPassword, invalidEmail, cancelled, network, unknown }
+enum AuthError {
+  requiresRecentLogin,
+  invalidCredentials,
+  emailInUse,
+  weakPassword,
+  invalidEmail,
+  cancelled,
+  network,
+  unknown,
+}
 
 class AuthException implements Exception {
   const AuthException(this.error);
@@ -120,7 +141,13 @@ abstract interface class Backend {
   Future<void> sendPasswordReset(String email);
   Future<void> signInWithGoogle();
   Future<void> signOut();
+
+  /// Zapisuje zgodę marketingową razem z datą jej udzielenia.
   Future<void> setMarketingConsent(bool value);
+
+  /// Usuwa konto: profil z pieczątkami w bazie i konto logowania.
+  /// Wymaga ponownego logowania: [password] dla konta e-mail, okno Google dla konta Google.
+  Future<void> deleteAccount({String? password});
 
   /// Dla obsługi: ręczne nabicie pieczątek i odbiór nagrody na koncie klienta.
   Future<void> addStamps(String uid, int count);
@@ -241,6 +268,11 @@ class LocalBackend implements Backend {
   @override
   Future<void> setMarketingConsent(bool value) async =>
       _session.value = _session.value?.copyWith(marketingConsent: value);
+  @override
+  Future<void> deleteAccount({String? password}) async {
+    _session.value = null;
+    _card.value = const StampCard();
+  }
 
   @override
   Future<void> addStamps(String uid, int count) async => _card.value = _card.value.addStamps(count);

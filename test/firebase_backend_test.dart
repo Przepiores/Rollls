@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,5 +76,32 @@ service cloud.firestore {
     expect(audit['stampsBefore'], 3);
     expect(audit['stampsAfter'], 5);
     expect(audit['rewardsAfter'], 0);
+  });
+
+  test('zgoda marketingowa z datą, wycofanie czyści datę', () async {
+    final db = FakeFirebaseFirestore();
+    final backend = FirebaseBackend(
+      db: db,
+      auth: MockFirebaseAuth(mockUser: user),
+    );
+    await backend.signInWithEmail('ala@example.com', 'haslo123');
+    await backend.setMarketingConsent(true);
+    var data = (await db.doc('users/ala').get()).data()!;
+    expect(data['marketingConsent'], true);
+    expect(data['marketingConsentAt'], isA<Timestamp>());
+    await backend.setMarketingConsent(false);
+    data = (await db.doc('users/ala').get()).data()!;
+    expect(data['marketingConsent'], false);
+    expect(data['marketingConsentAt'], isNull);
+  });
+
+  test('usunięcie konta kasuje profil i konto logowania', () async {
+    final db = FakeFirebaseFirestore();
+    final auth = MockFirebaseAuth(mockUser: user);
+    final backend = FirebaseBackend(db: db, auth: auth);
+    await backend.signInWithEmail('ala@example.com', 'haslo123');
+    expect((await db.doc('users/ala').get()).exists, isTrue);
+    await backend.deleteAccount(password: 'haslo123');
+    expect((await db.doc('users/ala').get()).exists, isFalse);
   });
 }

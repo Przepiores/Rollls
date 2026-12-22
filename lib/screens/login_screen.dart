@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../backend/backend.dart';
 import '../l10n/app_localizations.dart';
@@ -13,6 +14,7 @@ String authErrorText(AppLocalizations l, Object error) => switch (error) {
   AuthException(error: AuthError.weakPassword) => l.authWeakPassword,
   AuthException(error: AuthError.invalidEmail) => l.authInvalidEmail,
   AuthException(error: AuthError.network) => l.authNetwork,
+  AuthException(error: AuthError.requiresRecentLogin) => l.authRecentLogin,
   _ => l.authUnknown,
 };
 
@@ -140,6 +142,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   : Text(_register ? l.registerSubmit : l.loginSubmit),
             ),
             if (!_register) TextButton(onPressed: _busy ? null : _reset, child: Text(l.forgotPassword)),
+            TextButton(onPressed: () => context.push('/privacy'), child: Text(l.privacyPolicy)),
           ],
         ),
       ),
