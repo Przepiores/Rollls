@@ -126,8 +126,12 @@ abstract interface class Backend {
   Future<void> addStamps(String uid, int count);
   Future<void> redeemReward(String uid);
 
-  /// Dla właściciela: wgrywa menu, promocje i dane lokalu z aplikacji do bazy.
-  /// Nadpisuje dokumenty o tych samych id, innych nie rusza.
+  /// Czy baza ma już menu (choć jedną kategorię).
+  Future<bool> hasMenuData();
+
+  /// Dla właściciela: dopisuje do bazy menu, promocje i dane lokalu z aplikacji.
+  /// Dodaje tylko dokumenty, których w bazie brakuje; zmian z panelu nie nadpisuje.
+  /// Zwraca liczbę dodanych dokumentów.
   Future<int> uploadBundledData();
 
   /// Dla panelu: wszystkie pozycje menu, także wyłączone, w kolejności z bazy.
@@ -243,6 +247,8 @@ class LocalBackend implements Backend {
   @override
   Future<void> redeemReward(String uid) async => _card.value = _card.value.redeem();
 
+  @override
+  Future<bool> hasMenuData() async => true;
   @override
   Future<int> uploadBundledData() async => 0;
 

@@ -65,6 +65,8 @@ class OfflineBackend implements Backend {
   @override
   Future<void> redeemReward(String uid) => Future.error(_offline);
   @override
+  Future<bool> hasMenuData() async => false;
+  @override
   Future<int> uploadBundledData() => Future.error(_offline);
   @override
   Stream<List<AdminMenuItem>> adminMenuItems() => Stream.value(const []);

@@ -265,10 +265,26 @@ class FirebaseBackend implements Backend {
   });
 
   @override
+  Future<bool> hasMenuData() async =>
+      (await _db.collection('categories').limit(1).get(const GetOptions(source: Source.server))).docs.isNotEmpty;
+
+  @override
   Future<int> uploadBundledData() async {
+    // Id dokumentów, które już są w bazie. Pytamy serwer, nie pamięć podręczną,
+    // żeby nie nadpisać zmian zrobionych z innego urządzenia.
+    const server = GetOptions(source: Source.server);
+    final existing = <String>{};
+    for (final name in ['categories', 'menuItems', 'promotions']) {
+      for (final d in (await _db.collection(name).get(server)).docs) {
+        existing.add('$name/${d.id}');
+      }
+    }
+    if ((await _db.doc('shop/settings').get(server)).exists) existing.add('shop/settings');
+
     final batch = _db.batch();
     var count = 0;
     void put(String path, Map<String, dynamic> data) {
+      if (existing.contains(path)) return;
       batch.set(_db.doc(path), data);
       count++;
     }
@@ -283,6 +299,7 @@ class FirebaseBackend implements Backend {
       put('promotions/${p.id}', Codec.promotion(p, i * 10));
     }
     put('shop/settings', Codec.shop(bundled.shop));
+    if (count == 0) return 0;
     // Jedna partia zapisów mieści do 500 dokumentów, menu ma mniej.
     await batch.commit();
     await _db.collection('auditLog').add({

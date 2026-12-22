@@ -106,7 +106,7 @@
   "authNetwork": "Brak połączenia z internetem.",
   "authUnknown": "Nie udało się zalogować. Spróbuj ponownie.",
   "uploadMenuTitle": "Baza danych",
-  "uploadMenuHint": "Wgrywa menu, promocje i godziny z aplikacji do bazy. Zmiany zrobione w bazie dla tych samych pozycji zostaną nadpisane.",
+  "uploadMenuHint": "Wgrywa menu, promocje i godziny z aplikacji do pustej bazy.",
   "uploadMenuButton": "Wgraj menu do bazy",
   "uploadMenuDone": "Wgrano {count} dokumentów.",
   "@uploadMenuDone": {"placeholders": {"count": {"type": "int"}}},
@@ -200,5 +200,9 @@
   "offlineTitle": "Brak połączenia z serwerem",
   "offlineBody": "Pokazujemy menu zapisane w aplikacji. Logowanie i pieczątki wrócą po połączeniu.",
   "offlineRetry": "Spróbuj ponownie",
-  "offlineStillDown": "Nadal brak połączenia"
+  "offlineStillDown": "Nadal brak połączenia",
+  "uploadMenuHasData": "Baza ma już menu. Możesz dopisać tylko pozycje, których w niej brakuje (np. usunięte przez pomyłkę). Twoje zmiany z panelu zostaną bez zmian.",
+  "uploadMissingButton": "Dopisz brakujące pozycje",
+  "uploadMissingConfirm": "Dopisać brakujące pozycje z aplikacji? Pozycje usunięte celowo w panelu też wrócą do menu.",
+  "uploadMissingConfirmButton": "Dopisz"
 }

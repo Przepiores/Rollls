@@ -100,7 +100,7 @@
   "authNetwork": "No internet connection.",
   "authUnknown": "Couldn't sign in. Please try again.",
   "uploadMenuTitle": "Database",
-  "uploadMenuHint": "Uploads the menu, promotions and hours from the app to the database. Edits made in the database to the same items will be overwritten.",
+  "uploadMenuHint": "Uploads the menu, promotions and hours from the app to an empty database.",
   "uploadMenuButton": "Upload menu to database",
   "uploadMenuDone": "Uploaded {count} documents.",
   "actionFailed": "Something went wrong. Please try again.",
@@ -188,5 +188,9 @@
   "offlineTitle": "No connection to the server",
   "offlineBody": "Showing the menu saved in the app. Sign-in and stamps will be back once connected.",
   "offlineRetry": "Try again",
-  "offlineStillDown": "Still no connection"
+  "offlineStillDown": "Still no connection",
+  "uploadMenuHasData": "The database already has a menu. You can only add items that are missing from it (e.g. deleted by mistake). Your changes from the panel stay as they are.",
+  "uploadMissingButton": "Add missing items",
+  "uploadMissingConfirm": "Add missing items from the app? Items you deleted on purpose in the panel will come back too.",
+  "uploadMissingConfirmButton": "Add"
 }

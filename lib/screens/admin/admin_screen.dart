@@ -166,7 +166,11 @@ class StaffOnly extends ConsumerWidget {
   }
 }
 
+/// Czy baza ma już menu. Odświeżane po każdym wgraniu.
+final _hasMenuDataProvider = FutureProvider.autoDispose<bool>((ref) => ref.watch(backendProvider).hasMenuData());
+
 /// Dla właściciela: pierwsze wgranie menu z aplikacji do pustej bazy.
+/// Gdy baza ma już menu, można tylko dopisać brakujące pozycje, po potwierdzeniu.
 class _UploadBundledData extends ConsumerStatefulWidget {
   const _UploadBundledData();
 
@@ -177,13 +181,27 @@ class _UploadBundledData extends ConsumerStatefulWidget {
 class _UploadBundledDataState extends ConsumerState<_UploadBundledData> {
   var _busy = false;
 
-  Future<void> _upload() async {
+  Future<void> _upload({required bool confirm}) async {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    if (confirm) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(l.uploadMissingConfirm),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.uploadMissingConfirmButton)),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
     setState(() => _busy = true);
     try {
       final count = await ref.read(backendProvider).uploadBundledData();
       messenger.showSnackBar(SnackBar(content: Text(l.uploadMenuDone(count))));
+      ref.invalidate(_hasMenuDataProvider);
     } catch (e) {
       debugPrint('uploadBundledData: $e');
       messenger.showSnackBar(SnackBar(content: Text(l.actionFailed)));
@@ -196,17 +214,21 @@ class _UploadBundledDataState extends ConsumerState<_UploadBundledData> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
+    final hasData = ref.watch(_hasMenuDataProvider);
+    // Dopóki nie wiadomo, co jest w bazie (albo nie ma sieci), nie pokazujemy przycisku.
+    final hasMenu = hasData.value;
+    if (hasMenu == null) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(l.uploadMenuTitle, style: text.titleLarge),
         const SizedBox(height: 4),
-        Text(l.uploadMenuHint, style: text.bodyMedium),
+        Text(hasMenu ? l.uploadMenuHasData : l.uploadMenuHint, style: text.bodyMedium),
         const SizedBox(height: 12),
         OutlinedButton.icon(
-          onPressed: _busy ? null : _upload,
+          onPressed: _busy ? null : () => _upload(confirm: hasMenu),
           icon: const Icon(Icons.cloud_upload_outlined),
-          label: Text(l.uploadMenuButton),
+          label: Text(hasMenu ? l.uploadMissingButton : l.uploadMenuButton),
         ),
       ],
     );
