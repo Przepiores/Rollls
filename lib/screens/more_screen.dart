@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../backend/backend.dart';
 import '../data/opening_hours.dart';
+import '../data/warsaw_time.dart';
 import '../l10n/app_localizations.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -76,7 +77,7 @@ class MoreScreen extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final text = Theme.of(context).textTheme;
     final days = l.days.split(',');
-    final now = DateTime.now();
+    final now = warsawNow();
     final today = now.weekday - 1;
     final special = upcomingSpecialDays(shop.specialDays, now, days: 21);
 

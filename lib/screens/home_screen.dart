@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/models.dart';
 import '../data/opening_hours.dart';
+import '../data/warsaw_time.dart';
 import '../l10n/app_localizations.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -233,15 +234,17 @@ class OpenStatusPill extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final shop = ref.watch(shopProvider);
-    final status = openStatus(shop.hours, DateTime.now(), special: shop.specialDays);
+    // Godziny lokalu liczymy w czasie Wrocławia, nawet gdy telefon ma inną strefę.
+    final now = warsawNow();
+    final status = openStatus(shop.hours, now, special: shop.specialDays);
     final (label, color) = switch (status) {
       OpenNow(:final closesAt) => (l.openUntil(formatTime(closesAt)), RollColors.lime),
       ClosedNow(:final opensAt, :final daysAhead) => (
         l.closedOpensAt(switch (daysAhead) {
           0 => l.today,
           1 => l.tomorrow,
-          < 7 => l.days.split(',')[(DateTime.now().weekday - 1 + daysAhead) % 7],
-          _ => shortDate(DateTime.now().add(Duration(days: daysAhead))),
+          < 7 => l.days.split(',')[(now.weekday - 1 + daysAhead) % 7],
+          _ => shortDate(now.add(Duration(days: daysAhead))),
         }, formatTime(opensAt)),
         RollColors.red,
       ),
