@@ -61,6 +61,13 @@ class AdminScreen extends ConsumerWidget {
                 subtitle: l.adminHoursHint,
                 onTap: () => context.push('/admin/hours'),
               ),
+            AdminActionTile(
+              icon: Icons.calendar_month_outlined,
+              color: RollColors.pink,
+              title: l.panelSchedule,
+              subtitle: l.adminScheduleHint,
+              onTap: () => context.push('/admin/schedule'),
+            ),
             if (backend.isRemote && isOwner) ...[const SizedBox(height: 20), const _UploadBundledData()],
             const SizedBox(height: 28),
             Text(l.adminLater, style: text.titleLarge),

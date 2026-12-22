@@ -9,6 +9,7 @@ import 'screens/admin/customer_screen.dart';
 import 'screens/admin/hours_admin_screen.dart';
 import 'screens/admin/menu_admin_screen.dart';
 import 'screens/admin/promotions_admin_screen.dart';
+import 'screens/admin/schedule_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/menu_screen.dart';
@@ -63,6 +64,10 @@ GoRouter _buildRouter() => GoRouter(
         GoRoute(
           path: 'hours',
           builder: (_, _) => const StaffOnly(child: HoursAdminScreen()),
+        ),
+        GoRoute(
+          path: 'schedule',
+          builder: (_, _) => const StaffOnly(child: ScheduleScreen()),
         ),
       ],
     ),

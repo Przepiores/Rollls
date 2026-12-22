@@ -213,6 +213,23 @@ test("dziennik zmian", async () => {
   await assertFails(getDoc(doc(staff(), "auditLog/a")));
 });
 
+test("grafik: układa właściciel, widzi obsługa, klient nic", async () => {
+  const week = { shifts: [{ workerId: "ola", weekday: 0, start: "11:00", end: "16:00" }] };
+  await assertSucceeds(setDoc(doc(owner(), "workers/ola"), { name: "Ola", colorIndex: 2, sortOrder: 0 }));
+  await assertSucceeds(setDoc(doc(owner(), "schedule/2026-12-21"), week));
+  await assertSucceeds(getDoc(doc(staff(), "schedule/2026-12-21")));
+  await assertSucceeds(getDocs(collection(staff(), "workers")));
+  await assertFails(setDoc(doc(staff(), "schedule/2026-12-21"), { shifts: [] }));
+  await assertFails(setDoc(doc(staff(), "workers/kuba"), { name: "Kuba", colorIndex: 1, sortOrder: 0 }));
+  await assertFails(getDoc(doc(customer(), "schedule/2026-12-21")));
+  await assertFails(getDocs(collection(guest(), "workers")));
+  await assertFails(setDoc(doc(owner(), "schedule/zly-tydzien"), week));
+  await assertFails(setDoc(doc(owner(), "schedule/2026-12-28"), { ...week, extra: true }));
+  await assertFails(setDoc(doc(owner(), "workers/x"), { name: "x".repeat(41), colorIndex: 0 }));
+  await assertSucceeds(deleteDoc(doc(owner(), "workers/ola")));
+  await assertFails(deleteDoc(doc(staff(), "schedule/2026-12-21")));
+});
+
 test("wszystko inne zamknięte", async () => {
   await assertFails(getDoc(doc(owner(), "private/x")));
   await assertFails(setDoc(doc(customer(), "stickers/lada-1"), { revoked: false }));

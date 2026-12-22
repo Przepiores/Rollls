@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../data/menu_data.dart' as bundled;
 import '../data/models.dart';
+import '../data/schedule.dart';
 import '../data/shop_data.dart' as bundled;
 import '../loyalty/stamp_claims.dart';
 import 'backend.dart';
@@ -92,4 +93,19 @@ class OfflineBackend implements Backend {
   Future<void> deletePromotion(String id) => Future.error(_offline);
   @override
   Future<void> saveHours(List<DayHours?> hours, List<SpecialDay> specialDays) => Future.error(_offline);
+
+  @override
+  Stream<List<Worker>> workers() => Stream.value(const []);
+  @override
+  String newWorkerId() => '';
+  @override
+  Future<void> saveWorker(Worker worker) => Future.error(_offline);
+  @override
+  Future<void> deleteWorker(String id) => Future.error(_offline);
+  @override
+  Stream<List<Shift>> weekShifts(DateTime monday) => Stream.value(const []);
+  @override
+  Future<List<Shift>> loadWeekShifts(DateTime monday) => Future.error(_offline);
+  @override
+  Future<void> saveWeekShifts(DateTime monday, List<Shift> shifts) => Future.error(_offline);
 }

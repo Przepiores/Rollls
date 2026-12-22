@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/menu_data.dart' as bundled;
 import '../data/models.dart';
+import '../data/schedule.dart';
 import '../data/shop_data.dart' as bundled;
 import '../loyalty/stamp_claims.dart';
 import 'backend.dart';
@@ -443,5 +444,41 @@ class FirebaseBackend implements Backend {
       'hours': Codec.weekHours(hours),
       'specialHours': Codec.specialHours(specialDays),
     }, SetOptions(mergeFields: ['hours', 'specialHours'])),
+  );
+
+  // Grafik pracy: czyta obsługa, zmienia właściciel (firestore.rules).
+
+  @override
+  Stream<List<Worker>> workers() =>
+      _sorted('workers').map((docs) => [for (final d in docs) Codec.workerFrom(d.id, d.data())]);
+
+  @override
+  String newWorkerId() => _db.collection('workers').doc().id;
+
+  @override
+  Future<void> saveWorker(Worker worker) => _withAudit(
+    'saveWorker',
+    'workers/${worker.id}',
+    (b) => b.set(_db.doc('workers/${worker.id}'), Codec.worker(worker)),
+  );
+
+  @override
+  Future<void> deleteWorker(String id) =>
+      _withAudit('deleteWorker', 'workers/$id', (b) => b.delete(_db.doc('workers/$id')));
+
+  /// Jeden odczyt na tydzień (plus jeden na każdą zmianę w nim, gdy ekran jest otwarty).
+  @override
+  Stream<List<Shift>> weekShifts(DateTime monday) =>
+      _db.doc('schedule/${weekKey(monday)}').snapshots().map((s) => Codec.shiftsFrom(s.data()));
+
+  @override
+  Future<List<Shift>> loadWeekShifts(DateTime monday) async =>
+      Codec.shiftsFrom((await _db.doc('schedule/${weekKey(monday)}').get()).data());
+
+  @override
+  Future<void> saveWeekShifts(DateTime monday, List<Shift> shifts) => _withAudit(
+    'saveWeekShifts',
+    'schedule/${weekKey(monday)}',
+    (b) => b.set(_db.doc('schedule/${weekKey(monday)}'), Codec.shifts(shifts)),
   );
 }

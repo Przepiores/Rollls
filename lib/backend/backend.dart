@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart' show TimeOfDay;
+
 import '../data/menu_data.dart' as bundled;
 import '../data/models.dart';
+import '../data/schedule.dart';
 import '../data/shop_data.dart' as bundled;
 import '../loyalty/stamp_claims.dart';
 
@@ -186,6 +189,21 @@ abstract interface class Backend {
 
   /// Zapisuje godziny tygodnia i dni specjalne. Reszta danych lokalu bez zmian.
   Future<void> saveHours(List<DayHours?> hours, List<SpecialDay> specialDays);
+
+  /// Grafik pracy: osoby, posortowane po `sortOrder`.
+  Stream<List<Worker>> workers();
+  String newWorkerId();
+  Future<void> saveWorker(Worker worker);
+
+  /// Usuwa osobę z listy. Jej dawne zmiany zostają w grafiku z podpisem „?”.
+  Future<void> deleteWorker(String id);
+
+  /// Zmiany w tygodniu zaczynającym się w poniedziałek [monday]. Jeden dokument na tydzień.
+  Stream<List<Shift>> weekShifts(DateTime monday);
+
+  /// Jednorazowy odczyt tygodnia, np. do skopiowania poprzedniego.
+  Future<List<Shift>> loadWeekShifts(DateTime monday);
+  Future<void> saveWeekShifts(DateTime monday, List<Shift> shifts);
 }
 
 /// Prototyp bez serwera: dane z plików w `lib/data`, konto demo w pamięci.
@@ -353,6 +371,51 @@ class LocalBackend implements Backend {
   @override
   Future<void> saveHours(List<DayHours?> hours, List<SpecialDay> specialDays) async =>
       _shop.value = _shop.value.copyWith(hours: hours, specialDays: specialDays);
+
+  /// Prototyp: dwie osoby i kilka zmian w bieżącym tygodniu.
+  final _workers = _Value(const [
+    Worker(id: 'ola', name: 'Ola', colorIndex: 2, sortOrder: 0),
+    Worker(id: 'kuba', name: 'Kuba', colorIndex: 5, sortOrder: 10),
+  ]);
+  late final _weeks = _Value<Map<String, List<Shift>>>({
+    weekKey(mondayOf(DateTime.now())): const [
+      Shift(workerId: 'ola', weekday: 0, start: TimeOfDay(hour: 11, minute: 0), end: TimeOfDay(hour: 16, minute: 0)),
+      Shift(workerId: 'kuba', weekday: 0, start: TimeOfDay(hour: 16, minute: 0), end: TimeOfDay(hour: 21, minute: 30)),
+      Shift(workerId: 'ola', weekday: 2, start: TimeOfDay(hour: 11, minute: 0), end: TimeOfDay(hour: 21, minute: 30)),
+      Shift(workerId: 'kuba', weekday: 5, start: TimeOfDay(hour: 12, minute: 0), end: TimeOfDay(hour: 20, minute: 0)),
+    ],
+  });
+
+  @override
+  Stream<List<Worker>> workers() => _workers.stream;
+  @override
+  String newWorkerId() => 'osoba-${++_nextId}';
+  @override
+  Future<void> saveWorker(Worker worker) async {
+    final list = [
+      for (final w in _workers.value)
+        if (w.id != worker.id) w,
+      worker,
+    ];
+    _workers.value = list..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+  }
+
+  @override
+  Future<void> deleteWorker(String id) async => _workers.value = [
+    for (final w in _workers.value)
+      if (w.id != id) w,
+  ];
+
+  @override
+  Stream<List<Shift>> weekShifts(DateTime monday) =>
+      _weeks.stream.map((weeks) => [...?weeks[weekKey(monday)]]..sort(Shift.byTime));
+
+  @override
+  Future<List<Shift>> loadWeekShifts(DateTime monday) async => [...?_weeks.value[weekKey(monday)]]..sort(Shift.byTime);
+
+  @override
+  Future<void> saveWeekShifts(DateTime monday, List<Shift> shifts) async =>
+      _weeks.value = {..._weeks.value, weekKey(monday): shifts};
 }
 
 /// Wartość, której strumień od razu oddaje bieżący stan, a potem każdą zmianę.
