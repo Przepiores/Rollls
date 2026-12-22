@@ -55,6 +55,25 @@ service cloud.firestore {
       allow write: if isOwner();
     }
 
+    // Grafik pracy: osoby i zmiany tydzień po tygodniu (id = data poniedziałku).
+    // Widzi obsługa, układa właściciel. Klienci nie widzą grafiku.
+    match /workers/{id} {
+      allow read: if isStaff();
+      allow create, update: if isOwner()
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.colorIndex is int;
+      allow delete: if isOwner();
+    }
+
+    match /schedule/{week} {
+      allow read: if isStaff();
+      allow create, update: if isOwner()
+        && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['shifts'])
+        && request.resource.data.shifts is list && request.resource.data.shifts.size() <= 100;
+      allow delete: if isOwner();
+    }
+
     // Dziennik zmian z panelu sklepu: wpis może dodać obsługa, czyta właściciel, nikt nie zmienia.
     match /auditLog/{id} {
       allow read: if isOwner();

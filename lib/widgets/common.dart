@@ -115,7 +115,13 @@ RoundedRectangleBorder outlinedCard(Color color) => RoundedRectangleBorder(
 );
 
 /// Pasek tytułu z kolorową spiralką i tęczowym paskiem pod spodem.
-PreferredSizeWidget brandAppBar(BuildContext context, String title, {Color color = RollColors.pink}) => AppBar(
+PreferredSizeWidget brandAppBar(
+  BuildContext context,
+  String title, {
+  Color color = RollColors.pink,
+  List<Widget>? actions,
+}) => AppBar(
+  actions: actions,
   title: Row(
     children: [
       Swirl(color: color, size: 26),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
+import '../data/schedule.dart';
 
 /// Zamiana modeli na mapy Firestore i z powrotem.
 ///
@@ -19,6 +20,8 @@ import '../data/models.dart';
 ///   specialHours {"2026-12-24": {open, close} albo null = zamknięte}
 /// * `users/{uid}`: displayName, email, marketingConsent, createdAt,
 ///   stamps, rewardsRedeemed (pieczątki zmienia tylko admin, patrz firestore.rules)
+/// * `workers/{id}`: name, colorIndex, sortOrder (osoby w grafiku pracy)
+/// * `schedule/{data poniedziałku}`: shifts [{workerId, weekday 0-6, start "11:00", end "16:00"}]
 ///
 /// Obrazy to ścieżka do zasobu w aplikacji (`assets/images/...`) albo adres
 /// https, gdy właściciel wgra zdjęcie przez panel.
@@ -233,5 +236,43 @@ abstract final class Codec {
   static int bySortOrder(Map<String, dynamic> a, String aId, Map<String, dynamic> b, String bId) {
     final c = _int(a['sortOrder'], 1 << 30).compareTo(_int(b['sortOrder'], 1 << 30));
     return c != 0 ? c : aId.compareTo(bId);
+  }
+
+  // Grafik pracy
+
+  static Map<String, dynamic> worker(Worker w) => {
+    'name': w.name,
+    'colorIndex': w.colorIndex,
+    'sortOrder': w.sortOrder,
+  };
+
+  static Worker workerFrom(String id, Map<String, dynamic> d) => Worker(
+    id: id,
+    name: (d['name'] as String?) ?? '',
+    colorIndex: _int(d['colorIndex']),
+    sortOrder: _int(d['sortOrder']),
+  );
+
+  static Map<String, dynamic> shifts(List<Shift> shifts) => {
+    'shifts': [
+      for (final s in shifts)
+        {'workerId': s.workerId, 'weekday': s.weekday, 'start': _time(s.start), 'end': _time(s.end)},
+    ],
+  };
+
+  /// Zmiany tygodnia; uszkodzone wpisy są pomijane.
+  static List<Shift> shiftsFrom(Map<String, dynamic>? d) {
+    final raw = d?['shifts'];
+    if (raw is! List) return const [];
+    final out = <Shift>[];
+    for (final e in raw) {
+      if (e is! Map) continue;
+      final start = _timeFrom(e['start']), end = _timeFrom(e['end']);
+      final workerId = e['workerId'];
+      if (start == null || end == null || workerId is! String) continue;
+      final s = Shift(workerId: workerId, weekday: _int(e['weekday'], -1), start: start, end: end);
+      if (s.isValid) out.add(s);
+    }
+    return out..sort(Shift.byTime);
   }
 }

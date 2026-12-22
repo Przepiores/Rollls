@@ -53,7 +53,7 @@ void main() {
   testWidgets('pusta baza: wgranie menu bez pytania', (tester) async {
     final backend = _RemoteLike(hasMenu: false);
     await _open(tester, backend);
-    await tester.ensureVisible(find.text('Wgraj menu do bazy'));
+    await tester.scrollUntilVisible(find.text('Wgraj menu do bazy'), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Wgraj menu do bazy'));
     await tester.pumpAndSettle();
@@ -65,7 +65,7 @@ void main() {
     final backend = _RemoteLike(hasMenu: true);
     await _open(tester, backend);
     expect(find.text('Wgraj menu do bazy'), findsNothing);
-    await tester.ensureVisible(find.text('Dopisz brakujące pozycje'));
+    await tester.scrollUntilVisible(find.text('Dopisz brakujące pozycje'), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dopisz brakujące pozycje'));
     await tester.pumpAndSettle();
