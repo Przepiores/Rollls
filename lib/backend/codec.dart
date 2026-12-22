@@ -227,7 +227,7 @@ abstract final class Codec {
   // Karta pieczątek
 
   static StampCard stampCardFrom(Map<String, dynamic>? d) =>
-      StampCard(stamps: _int(d?['stamps']).clamp(0, StampCard.goal), rewardsRedeemed: _int(d?['rewardsRedeemed']));
+      StampCard(stamps: _int(d?['stamps']).clamp(0, StampCard.maxStamps), rewardsRedeemed: _int(d?['rewardsRedeemed']));
 
   /// Sortuje dokumenty po `sortOrder`, a przy remisie po id.
   static int bySortOrder(Map<String, dynamic> a, String aId, Map<String, dynamic> b, String bId) {

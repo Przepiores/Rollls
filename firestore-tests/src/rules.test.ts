@@ -156,10 +156,18 @@ test("listy klientów nie pobiera nikt", async () => {
 
 test("obsługa dopisuje pieczątki w granicach karty", async () => {
   await assertSucceeds(changeCard(staff(), "obsluga", "ala", 3, 5, 0));
-  await assertFails(changeCard(staff(), "obsluga", "ala", 5, 11, 0));
+  await assertFails(changeCard(staff(), "obsluga", "ala", 5, 11, 0)); // +6 naraz
   await assertFails(changeCard(owner(), "szefowa", "ala", 5, 4, 1));
   await assertFails(changeCard(owner(), "szefowa", "ala", 5, 2, 0));
   await assertSucceeds(changeCard(owner(), "szefowa", "ala", 5, 10, 0));
+  // Nadwyżka ponad pełną kartę przechodzi na następną.
+  await assertSucceeds(changeCard(owner(), "szefowa", "ala", 10, 13, 0));
+});
+
+test("na koncie najwyżej 30 pieczątek", async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "users/ala"), { stamps: 28 }));
+  await assertFails(changeCard(owner(), "szefowa", "ala", 28, 31, 0));
+  await assertSucceeds(changeCard(owner(), "szefowa", "ala", 28, 30, 0));
 });
 
 test("zmiana pieczątek bez wpisu w dzienniku jest odrzucana", async () => {
@@ -188,6 +196,13 @@ test("nagroda tylko z pełnej karty", async () => {
   await assertFails(changeCard(owner(), "szefowa", "ala", 3, 0, 1));
   await assertFails(changeCard(owner(), "szefowa", "pelna", 10, 0, 3));
   await assertSucceeds(changeCard(owner(), "szefowa", "pelna", 10, 0, 2));
+});
+
+test("nagroda zdejmuje 10, nadwyżka zostaje", async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "users/pelna"), { stamps: 13 }));
+  await assertFails(changeCard(owner(), "szefowa", "pelna", 13, 0, 2)); // nadwyżka by przepadła
+  await assertFails(changeCard(owner(), "szefowa", "pelna", 13, 4, 2));
+  await assertSucceeds(changeCard(owner(), "szefowa", "pelna", 13, 3, 2));
 });
 
 test("dziennik zmian", async () => {

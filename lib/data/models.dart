@@ -153,14 +153,29 @@ class StampCard {
   const StampCard({this.stamps = 0, this.rewardsRedeemed = 0});
   static const int goal = 10;
 
+  /// Najwięcej pieczątek na koncie naraz (pełna karta i nadwyżka na kolejnych).
+  /// Ten sam limit jest w `firestore.rules`.
+  static const int maxStamps = 30;
+
   final int stamps;
   final int rewardsRedeemed;
 
   bool get rewardReady => stamps >= goal;
   int get remaining => (goal - stamps).clamp(0, goal);
 
-  StampCard addStamps(int count) =>
-      StampCard(stamps: (stamps + count).clamp(0, goal), rewardsRedeemed: rewardsRedeemed);
+  /// Pieczątki widoczne na bieżącej karcie (0–10).
+  int get onCard => stamps.clamp(0, goal);
 
-  StampCard redeem() => rewardReady ? StampCard(stamps: 0, rewardsRedeemed: rewardsRedeemed + 1) : this;
+  /// Nadwyżka ponad pełną kartę, która przejdzie na następną po wydaniu nagrody.
+  int get carryOver => stamps > goal ? stamps - goal : 0;
+
+  /// Ile pieczątek można jeszcze dopisać.
+  int get room => maxStamps - stamps;
+
+  /// Pieczątki ponad 10 nie przepadają: zostają jako nadwyżka na następną kartę.
+  StampCard addStamps(int count) =>
+      StampCard(stamps: (stamps + count).clamp(0, maxStamps), rewardsRedeemed: rewardsRedeemed);
+
+  /// Wydanie nagrody zdejmuje 10 pieczątek; nadwyżka zostaje na nowej karcie.
+  StampCard redeem() => rewardReady ? StampCard(stamps: stamps - goal, rewardsRedeemed: rewardsRedeemed + 1) : this;
 }

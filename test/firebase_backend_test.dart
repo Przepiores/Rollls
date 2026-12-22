@@ -104,4 +104,16 @@ service cloud.firestore {
     await backend.deleteAccount(password: 'haslo123');
     expect((await db.doc('users/ala').get()).exists, isFalse);
   });
+
+  test('nadwyżka pieczątek przechodzi na następną kartę', () async {
+    final db = FakeFirebaseFirestore();
+    await db.doc('users/ola').set({'displayName': 'Ola', 'marketingConsent': false, 'stamps': 8, 'rewardsRedeemed': 0});
+    final backend = FirebaseBackend(db: db, auth: MockFirebaseAuth(mockUser: user, signedIn: true));
+    await backend.addStamps('ola', 5);
+    expect((await db.doc('users/ola').get()).data()!['stamps'], 13);
+    await backend.redeemReward('ola');
+    final card = (await db.doc('users/ola').get()).data()!;
+    expect(card['stamps'], 3);
+    expect(card['rewardsRedeemed'], 1);
+  });
 }

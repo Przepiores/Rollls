@@ -201,5 +201,7 @@
   "deleteAccountPassword": "Aby potwierdzić, wpisz hasło.",
   "deleteAccountConfirm": "Usuń na zawsze",
   "deleteAccountDone": "Konto zostało usunięte.",
-  "authRecentLogin": "Zaloguj się ponownie i spróbuj jeszcze raz."
+  "authRecentLogin": "Zaloguj się ponownie i spróbuj jeszcze raz.",
+  "stampsCarryOver": "+{count} na następnej karcie",
+  "@stampsCarryOver": {"placeholders": {"count": {"type": "int"}}}
 }

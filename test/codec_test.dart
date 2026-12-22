@@ -58,6 +58,7 @@ void main() {
 
   test('pieczątki z dokumentu użytkownika', () {
     expect(Codec.stampCardFrom(null).stamps, 0);
-    expect(Codec.stampCardFrom({'stamps': 14, 'rewardsRedeemed': 2}).stamps, StampCard.goal);
+    expect(Codec.stampCardFrom({'stamps': 14, 'rewardsRedeemed': 2}).stamps, 14);
+    expect(Codec.stampCardFrom({'stamps': 99}).stamps, StampCard.maxStamps);
   });
 }

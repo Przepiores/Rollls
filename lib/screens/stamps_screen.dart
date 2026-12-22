@@ -58,7 +58,9 @@ class _Card extends ConsumerWidget {
           style: text.titleLarge?.copyWith(color: Theme.of(context).colorScheme.primary),
           textAlign: TextAlign.center,
         ),
-        Text(l.stampsProgress(card.stamps, 10), textAlign: TextAlign.center, style: text.bodyMedium),
+        Text(l.stampsProgress(card.onCard, StampCard.goal), textAlign: TextAlign.center, style: text.bodyMedium),
+        if (card.carryOver > 0)
+          Text(l.stampsCarryOver(card.carryOver), textAlign: TextAlign.center, style: text.bodyMedium),
         // Z Firebase na planie Spark klient nie skanuje kodów sam, tylko pokazuje swój kod przy ladzie.
         if (ref.watch(stampCodeServiceProvider) != null) ...[
           const SizedBox(height: 18),

@@ -64,8 +64,9 @@ service cloud.firestore {
     }
 
     // Profil klienta. Klient zmienia tylko imię i zgodę marketingową.
-    // Pieczątki zmienia obsługa: dopisuje od 1 do 5 naraz, najwyżej do 10,
-    // a nagrodę wydaje tylko z pełnej karty (10 → 0 i licznik nagród +1).
+    // Pieczątki zmienia obsługa: dopisuje od 1 do 5 naraz, najwyżej do 30 na koncie
+    // (nadwyżka ponad 10 przechodzi na następną kartę). Nagrodę wydaje tylko z pełnej
+    // karty: odejmuje 10 pieczątek (nadwyżka zostaje) i zwiększa licznik nagród o 1.
     // Każda zmiana karty musi w tym samym zapisie (batch/transakcja) dodać nowy
     // wpis auditLog, którego id trafia do pola lastAuditId, a liczby się zgadzają.
     match /users/{uid} {
@@ -79,10 +80,10 @@ service cloud.firestore {
       function rewardsAfter() { return request.resource.data.rewardsRedeemed; }
       function addsStamps() {
         return rewardsAfter() == rewardsBefore()
-          && stampsAfter() > stampsBefore() && stampsAfter() <= 10 && stampsAfter() - stampsBefore() <= 5;
+          && stampsAfter() > stampsBefore() && stampsAfter() <= 30 && stampsAfter() - stampsBefore() <= 5;
       }
       function redeemsReward() {
-        return stampsBefore() >= 10 && stampsAfter() == 0 && rewardsAfter() == rewardsBefore() + 1;
+        return stampsBefore() >= 10 && stampsAfter() == stampsBefore() - 10 && rewardsAfter() == rewardsBefore() + 1;
       }
       function auditPath(id) { return /databases/$(database)/documents/auditLog/$(id); }
       function auditMatches(entry) {

@@ -188,5 +188,6 @@
   "deleteAccountPassword": "To confirm, enter your password.",
   "deleteAccountConfirm": "Delete forever",
   "deleteAccountDone": "Your account has been deleted.",
-  "authRecentLogin": "Sign in again and try once more."
+  "authRecentLogin": "Sign in again and try once more.",
+  "stampsCarryOver": "+{count} on your next card"
 }

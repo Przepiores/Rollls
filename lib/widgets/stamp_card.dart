@@ -43,7 +43,7 @@ class StampCardView extends StatelessWidget {
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: compact ? 8 : 12,
                 crossAxisSpacing: compact ? 8 : 12,
-                children: [for (var i = 0; i < StampCard.goal; i++) _Slot(index: i, filled: i < card.stamps)],
+                children: [for (var i = 0; i < StampCard.goal; i++) _Slot(index: i, filled: i < card.onCard)],
               ),
             ),
           ],
