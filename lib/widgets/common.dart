@@ -123,13 +123,17 @@ Color accentOn(BuildContext context, Color color) => Theme.of(context).brightnes
     ? Color.lerp(color, Colors.white, 0.3)!
     : Color.lerp(color, ink, 0.35)!;
 
-/// Twardy cień przesunięty w dół jak naklejka: kolor rolki, bez rozmycia.
-List<BoxShadow> stickerShadow(Color color, {double depth = 4}) => [
-  BoxShadow(color: Color.lerp(color, ink, 0.12)!, offset: Offset(0, depth)),
+/// Szkicowy obrys jak w logo: czarny, w trybie ciemnym jasny, żeby był widoczny.
+Color outlineInk(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF4F0FA) : ink;
+
+/// Twardy cień przesunięty w prawo i w dół jak naklejka: pełny kolor rolki, bez rozmycia.
+List<BoxShadow> stickerShadow(Color color, {double depth = 5}) => [
+  BoxShadow(color: color, offset: Offset(depth * 0.8, depth)),
 ];
 
-/// Karta w stylu naklejki: jasne wnętrze, ramka w kolorze rolki (2 px, promień 20)
-/// i twardy cień w tym samym kolorze. Wspólna dla menu, nowości, notatek i panelu.
+/// Karta w stylu naklejki: jasne wnętrze, czarny szkicowy obrys (2,5 px, promień 20)
+/// i twardy cień w kolorze rolki. Wspólna dla menu, nowości, notatek i panelu.
 class BrandCard extends StatelessWidget {
   const BrandCard({
     super.key,
@@ -138,7 +142,7 @@ class BrandCard extends StatelessWidget {
     this.onTap,
     this.fill,
     this.padding = EdgeInsets.zero,
-    this.depth = 4,
+    this.depth = 5,
     this.radius = 20,
   });
 
@@ -161,7 +165,7 @@ class BrandCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: fill ?? cardSurface(context),
         borderRadius: shape,
-        border: Border.all(color: color, width: 2),
+        border: Border.all(color: outlineInk(context), width: 2.5),
         boxShadow: depth > 0 ? stickerShadow(color, depth: depth) : null,
       ),
       clipBehavior: Clip.antiAlias,
@@ -190,9 +194,9 @@ class PricePill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: tint(context, color, light: 0.45, dark: 0.45),
+        color: tint(context, color, light: 0.55, dark: 0.5),
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: color, width: 1.5),
+        border: Border.all(color: outlineInk(context), width: 1.5),
       ),
       child: Text(
         label,
@@ -215,7 +219,7 @@ class SwirlAvatar extends StatelessWidget {
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       color: tint(context, color, light: 0.3, dark: 0.35),
-      border: Border.all(color: color, width: 1.5),
+      border: Border.all(color: outlineInk(context), width: 2),
     ),
     alignment: Alignment.center,
     child: Swirl(color: color, size: size * 0.6),

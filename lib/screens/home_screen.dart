@@ -303,8 +303,8 @@ class PromoCard extends StatelessWidget {
           colors: [promo.color, Color.lerp(promo.color, Colors.white, 0.45)!],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: promo.color, width: 3),
-        boxShadow: neonGlow(promo.color),
+        border: Border.all(color: outlineInk(context), width: 3),
+        boxShadow: stickerShadow(promo.color, depth: 6),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(

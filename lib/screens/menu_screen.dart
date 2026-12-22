@@ -48,7 +48,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                   backgroundColor: tint(context, c.color, light: 0.3, dark: 0.3),
                   labelStyle: Theme.of(context).chipTheme.labelStyle
                       ?.copyWith(color: selected ? ink : Theme.of(context).colorScheme.onSurface),
-                  side: BorderSide(color: selected ? ink : c.color, width: 2),
+                  side: BorderSide(color: selected ? outlineInk(context) : c.color, width: 2),
                   onSelected: (_) => setState(() {
                     _category = c.id;
                     _expanded = null;
@@ -113,11 +113,11 @@ class _CategoryBanner extends StatelessWidget {
     return Container(
       // Prawie kwadratowy kadr, żeby zdjęcie było dobrze widać.
       height: (MediaQuery.sizeOf(context).width * 0.8).clamp(200.0, 420.0),
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: category.color, width: 3),
-        boxShadow: neonGlow(category.color),
+        border: Border.all(color: outlineInk(context), width: 3),
+        boxShadow: stickerShadow(category.color, depth: 6),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -166,7 +166,10 @@ class _GroupCard extends StatelessWidget {
         children: [
           // Kolorowy pasek z nazwą grupy, np. „Oreo”.
           Container(
-            color: tint(context, color, light: 0.4, dark: 0.4),
+            decoration: BoxDecoration(
+              color: tint(context, color, light: 0.4, dark: 0.4),
+              border: Border(bottom: BorderSide(color: outlineInk(context), width: 2)),
+            ),
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
             child: Row(
               children: [
