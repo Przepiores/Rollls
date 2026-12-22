@@ -152,7 +152,7 @@ class _Prices extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: outlineInk(context), width: 2),
+                  border: Border.all(color: outlineInk(context), width: 1.5),
                   boxShadow: stickerShadow(color, depth: 3),
                 ),
                 child: Column(

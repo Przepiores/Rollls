@@ -117,7 +117,7 @@ class AdminActionTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,
-                  border: Border.all(color: ink, width: 2),
+                  border: Border.all(color: outlineInk(context), width: 1.5),
                 ),
                 child: Icon(icon, size: 30, color: ink),
               ),

@@ -123,16 +123,16 @@ Color accentOn(BuildContext context, Color color) => Theme.of(context).brightnes
     ? Color.lerp(color, Colors.white, 0.3)!
     : Color.lerp(color, ink, 0.35)!;
 
-/// Szkicowy obrys jak w logo: czarny, w trybie ciemnym jasny, żeby był widoczny.
+/// Szkicowy obrys jak w logo, ale delikatny: grafitowo-fioletowy, w trybie ciemnym jasna lawenda.
 Color outlineInk(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF4F0FA) : ink;
+    Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB9A9CC) : const Color(0xFF7A6B8C);
 
 /// Twardy cień przesunięty w prawo i w dół jak naklejka: pełny kolor rolki, bez rozmycia.
 List<BoxShadow> stickerShadow(Color color, {double depth = 5}) => [
   BoxShadow(color: color, offset: Offset(depth * 0.8, depth)),
 ];
 
-/// Karta w stylu naklejki: jasne wnętrze, czarny szkicowy obrys (2,5 px, promień 20)
+/// Karta w stylu naklejki: jasne wnętrze, grafitowy szkicowy obrys (1,5 px, promień 20)
 /// i twardy cień w kolorze rolki. Wspólna dla menu, nowości, notatek i panelu.
 class BrandCard extends StatelessWidget {
   const BrandCard({
@@ -165,7 +165,7 @@ class BrandCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: fill ?? cardSurface(context),
         borderRadius: shape,
-        border: Border.all(color: outlineInk(context), width: 2.5),
+        border: Border.all(color: outlineInk(context), width: 1.5),
         boxShadow: depth > 0 ? stickerShadow(color, depth: depth) : null,
       ),
       clipBehavior: Clip.antiAlias,
@@ -196,7 +196,7 @@ class PricePill extends StatelessWidget {
       decoration: BoxDecoration(
         color: tint(context, color, light: 0.55, dark: 0.5),
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: outlineInk(context), width: 1.5),
+        border: Border.all(color: outlineInk(context), width: 1.2),
       ),
       child: Text(
         label,
@@ -219,7 +219,7 @@ class SwirlAvatar extends StatelessWidget {
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       color: tint(context, color, light: 0.3, dark: 0.35),
-      border: Border.all(color: outlineInk(context), width: 2),
+      border: Border.all(color: outlineInk(context), width: 1.5),
     ),
     alignment: Alignment.center,
     child: Swirl(color: color, size: size * 0.6),

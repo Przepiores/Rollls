@@ -116,7 +116,7 @@ class _CategoryBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: outlineInk(context), width: 3),
+        border: Border.all(color: outlineInk(context), width: 2),
         boxShadow: stickerShadow(category.color, depth: 6),
       ),
       clipBehavior: Clip.antiAlias,
@@ -168,7 +168,7 @@ class _GroupCard extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               color: tint(context, color, light: 0.4, dark: 0.4),
-              border: Border(bottom: BorderSide(color: outlineInk(context), width: 2)),
+              border: Border(bottom: BorderSide(color: outlineInk(context), width: 1.5)),
             ),
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
             child: Row(
