@@ -1,8 +1,10 @@
 name: APK na Androida (testy)
 
+# Z main po każdym scaleniu i ręcznie (Actions → APK na Androida → Run workflow,
+# można wybrać dowolny branch). Nie na każdy push do branchy roboczych.
 on:
   push:
-    branches: [main, prototyp, 'claude/**']
+    branches: [main]
   workflow_dispatch:
 
 permissions:
