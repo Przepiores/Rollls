@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'common.dart';
 
 /// Jedna część notatki kategorii po rozbiciu zwykłego tekstu.
 sealed class NoteBlock {
@@ -92,27 +93,25 @@ class CategoryNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final blocks = parseNote(text);
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: tint(context, color, light: 0.35, dark: 0.25),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color, width: 2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final (i, b) in blocks.indexed) ...[
-            if (i > 0) const SizedBox(height: 12),
-            switch (b) {
-              PriceBlock() => _Prices(block: b, color: color),
-              TagBlock() => _Tags(block: b, color: color),
-              TextBlock() => _Text(text: b.text),
-            },
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: BrandCard(
+        color: color,
+        fill: tint(context, color, light: 0.16, dark: 0.22),
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, b) in blocks.indexed) ...[
+              if (i > 0) const SizedBox(height: 12),
+              switch (b) {
+                PriceBlock() => _Prices(block: b, color: color),
+                TagBlock() => _Tags(block: b, color: color),
+                TextBlock() => _Text(text: b.text, color: color),
+              },
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -137,29 +136,35 @@ class _Prices extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final surface = Theme.of(context).colorScheme.surface;
+    final surface = cardSurface(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (block.label != null) _Heading(block.label!),
         Wrap(
           spacing: 8,
-          runSpacing: 8,
+          runSpacing: 10,
           children: [
             for (final (name, price) in block.prices)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                constraints: const BoxConstraints(minWidth: 84),
+                padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
                 decoration: BoxDecoration(
                   color: surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: color, width: 1.5),
+                  border: Border.all(color: outlineInk(context), width: 1.5),
+                  boxShadow: stickerShadow(color, depth: 3),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (name.isNotEmpty) Text(name, style: text.bodySmall),
-                    Text(price, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    if (name.isNotEmpty)
+                      Text(
+                        name,
+                        style: text.bodySmall?.copyWith(color: text.bodySmall?.color?.withValues(alpha: 0.75)),
+                      ),
+                    Text(price, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.15)),
                   ],
                 ),
               ),
@@ -177,7 +182,6 @@ class _Tags extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surface;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -190,11 +194,13 @@ class _Tags extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: surface.withValues(alpha: 0.7),
+                  color: tint(context, color, light: 0.42, dark: 0.4),
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: color.withValues(alpha: 0.6)),
                 ),
-                child: Text(tag, style: Theme.of(context).textTheme.bodySmall),
+                child: Text(
+                  '+ $tag',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
           ],
         ),
@@ -204,14 +210,18 @@ class _Tags extends StatelessWidget {
 }
 
 class _Text extends StatelessWidget {
-  const _Text({required this.text});
+  const _Text({required this.text, required this.color});
   final String text;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.info_outline_rounded, size: 18)),
+      Padding(
+        padding: const EdgeInsets.only(top: 1),
+        child: Icon(Icons.info_outline_rounded, size: 18, color: accentOn(context, color)),
+      ),
       const SizedBox(width: 8),
       Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
     ],

@@ -109,10 +109,122 @@ class SectionTitle extends StatelessWidget {
 
 /// Ramka kart z treścią, ta sama na wszystkich ekranach (kolor rolki, 2 px, promień 20).
 /// Zdjęcia (banery, promocje) mają grubszą ramkę 3 px z neonową poświatą i promień 24.
+/// Nowe karty używają [BrandCard], który dodaje do tej ramki cień-naklejkę.
 RoundedRectangleBorder outlinedCard(Color color) => RoundedRectangleBorder(
   borderRadius: BorderRadius.circular(20),
   side: BorderSide(color: color, width: 2),
 );
+
+/// Jasne (białe) albo nocne tło karty, żeby treść odcinała się od lawendowego tła.
+Color cardSurface(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? nightCard : paper;
+
+/// Ciemniejszy (w trybie ciemnym jaśniejszy) odcień koloru rolki na ikonki i strzałki.
+Color accentOn(BuildContext context, Color color) => Theme.of(context).brightness == Brightness.dark
+    ? Color.lerp(color, Colors.white, 0.3)!
+    : Color.lerp(color, ink, 0.35)!;
+
+/// Szkicowy obrys jak w logo, ale delikatny: grafitowo-fioletowy, w trybie ciemnym jasna lawenda.
+Color outlineInk(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB9A9CC) : const Color(0xFF7A6B8C);
+
+/// Twardy cień przesunięty w prawo i w dół jak naklejka: pełny kolor rolki, bez rozmycia.
+List<BoxShadow> stickerShadow(Color color, {double depth = 5}) => [
+  BoxShadow(color: color, offset: Offset(depth * 0.8, depth)),
+];
+
+/// Karta w stylu naklejki: jasne wnętrze, grafitowy szkicowy obrys (1,5 px, promień 20)
+/// i twardy cień w kolorze rolki. Wspólna dla menu, nowości, notatek i panelu.
+class BrandCard extends StatelessWidget {
+  const BrandCard({
+    super.key,
+    required this.color,
+    required this.child,
+    this.onTap,
+    this.fill,
+    this.padding = EdgeInsets.zero,
+    this.depth = 5,
+    this.radius = 20,
+  });
+
+  final Color color;
+  final Widget child;
+  final VoidCallback? onTap;
+
+  /// Tło karty. Domyślnie białe (w trybie ciemnym nocny fiolet).
+  final Color? fill;
+  final EdgeInsetsGeometry padding;
+
+  /// Wysokość cienia-naklejki w pikselach; 0 wyłącza cień.
+  final double depth;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = BorderRadius.circular(radius);
+    return Container(
+      decoration: BoxDecoration(
+        color: fill ?? cardSurface(context),
+        borderRadius: shape,
+        border: Border.all(color: outlineInk(context), width: 1.5),
+        boxShadow: depth > 0 ? stickerShadow(color, depth: depth) : null,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          splashColor: color.withValues(alpha: 0.18),
+          highlightColor: color.withValues(alpha: 0.08),
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cena w kolorowej pigułce, np. „20 zł”, wyrównana w kartach menu i nowości.
+class PricePill extends StatelessWidget {
+  const PricePill(this.label, {super.key, required this.color});
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    if (label.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: tint(context, color, light: 0.55, dark: 0.5),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: outlineInk(context), width: 1.2),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.2),
+      ),
+    );
+  }
+}
+
+/// Okrągła ikonka pozycji: zdjęcie produktu albo spiralka w kolorze kategorii.
+class SwirlAvatar extends StatelessWidget {
+  const SwirlAvatar({super.key, required this.color, this.size = 44});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: tint(context, color, light: 0.3, dark: 0.35),
+      border: Border.all(color: outlineInk(context), width: 1.5),
+    ),
+    alignment: Alignment.center,
+    child: Swirl(color: color, size: size * 0.6),
+  );
+}
 
 /// Pasek tytułu z kolorową spiralką i tęczowym paskiem pod spodem.
 PreferredSizeWidget brandAppBar(BuildContext context, String title, {Color color = RollColors.pink}) => AppBar(

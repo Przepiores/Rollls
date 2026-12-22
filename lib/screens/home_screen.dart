@@ -59,12 +59,12 @@ class HomeScreen extends ConsumerWidget {
           child: GestureDetector(
             onTap: () => context.go('/stamps'),
             child: session == null
-                ? Card(
-                    color: tint(context, RollColors.yellow, light: 0.45, dark: 0.35),
-                    shape: outlinedCard(RollColors.yellow),
+                ? BrandCard(
+                    color: RollColors.yellow,
+                    fill: tint(context, RollColors.yellow, light: 0.35, dark: 0.3),
                     child: ListTile(
                       contentPadding: const EdgeInsets.all(16),
-                      leading: const Icon(Icons.loyalty, size: 32),
+                      leading: SwirlAvatar(color: RollColors.yellow, size: 48),
                       title: Text(l.loginForStamps, style: text.titleMedium),
                       subtitle: Text(l.loginForStampsBody),
                     ),
@@ -89,21 +89,33 @@ class HomeScreen extends ConsumerWidget {
         ),
         for (final item in news)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: Card(
-              color: tint(context, colorOf(item)),
-              shape: outlinedCard(colorOf(item)),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(10),
-                leading: SizedBox.square(
-                  dimension: 56,
-                  child: ProductImage(item: item, color: colorOf(item), radius: 12),
-                ),
-                title: Text(item.name.of(locale), style: text.titleMedium),
-                subtitle: Text(item.priceLabel),
-                trailing: const BadgeChip(MenuBadge.isNew),
-                onTap: () => context.go('/menu'),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+            child: BrandCard(
+              color: colorOf(item),
+              onTap: () => context.go('/menu'),
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  SizedBox.square(
+                    dimension: 56,
+                    child: item.image != null
+                        ? ProductImage(item: item, color: colorOf(item), radius: 14)
+                        : SwirlAvatar(color: colorOf(item), size: 56),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const BadgeChip(MenuBadge.isNew),
+                        const SizedBox(height: 4),
+                        Text(item.name.of(locale), style: text.titleMedium),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  PricePill(item.priceLabel, color: colorOf(item)),
+                ],
               ),
             ),
           ),
@@ -291,8 +303,8 @@ class PromoCard extends StatelessWidget {
           colors: [promo.color, Color.lerp(promo.color, Colors.white, 0.45)!],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: promo.color, width: 3),
-        boxShadow: neonGlow(promo.color),
+        border: Border.all(color: outlineInk(context), width: 2),
+        boxShadow: stickerShadow(promo.color, depth: 6),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(

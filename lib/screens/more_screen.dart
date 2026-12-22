@@ -36,9 +36,8 @@ class MoreScreen extends ConsumerWidget {
           SectionTitle(l.aboutShop, color: RollColors.sky),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Card(
-              color: tint(context, RollColors.sky, light: 0.3),
-              shape: outlinedCard(RollColors.sky),
+            child: BrandCard(
+              color: RollColors.sky,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
