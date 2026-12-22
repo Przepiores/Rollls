@@ -90,6 +90,8 @@ class FirebaseBackend implements Backend {
             out.add(null);
             return;
           }
+          // Start z aktywną sesją: dokończ profil, jeśli przy logowaniu się nie udało.
+          unawaited(_ensureProfile(user).catchError((Object e) => debugPrint('Profil użytkownika: $e')));
           Map<String, dynamic>? profile;
           String? role;
           void emit() => out.add(
@@ -154,23 +156,32 @@ class FirebaseBackend implements Backend {
     );
   });
 
-  /// Tworzy profil przy pierwszym logowaniu.
-  Future<void> _afterSignIn(User user, {String? name}) async {
+  /// Tworzy profil, jeśli go nie ma: po logowaniu i przy każdym starcie z aktywną
+  /// sesją (gdy wcześniej się nie udało). Błąd idzie dalej, do ekranu logowania.
+  ///
+  /// Transakcja, bo logowanie i nasłuch sesji mogą wołać to jednocześnie,
+  /// a drugi `set` na istniejącym profilu reguły by odrzuciły.
+  Future<void> _ensureProfile(User user, {String? name}) async {
     final ref = _db.doc('users/${user.uid}');
-    try {
-      final snap = await ref.get();
-      if (!snap.exists) {
-        await ref.set({
-          'displayName': name ?? user.displayName ?? user.email?.split('@').first ?? '',
-          'email': user.email,
-          'marketingConsent': false,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      }
-    } catch (e) {
-      debugPrint('Profil użytkownika: $e');
+    final created = await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      if (snap.exists) return false;
+      tx.set(ref, {
+        'displayName': _trimName(name ?? user.displayName ?? user.email?.split('@').first ?? ''),
+        'email': user.email,
+        'marketingConsent': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return true;
+    });
+    // Przy rejestracji nasłuch sesji mógł założyć profil chwilę wcześniej, jeszcze bez imienia.
+    if (!created && name != null && name.isNotEmpty) {
+      await ref.update({'displayName': _trimName(name)});
     }
   }
+
+  /// Reguły przyjmują imię do 80 znaków.
+  static String _trimName(String name) => name.length > 80 ? name.substring(0, 80) : name;
 
   Future<T> _guard<T>(Future<T> Function() body) async {
     try {
@@ -194,7 +205,7 @@ class FirebaseBackend implements Backend {
   @override
   Future<void> signInWithEmail(String email, String password) => _guard(() async {
     final cred = await _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
-    await _afterSignIn(cred.user!);
+    await _ensureProfile(cred.user!);
   });
 
   @override
@@ -203,7 +214,7 @@ class FirebaseBackend implements Backend {
         final cred = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: password);
         final user = cred.user!;
         await user.updateDisplayName(name.trim());
-        await _afterSignIn(user, name: name.trim());
+        await _ensureProfile(user, name: name.trim());
         try {
           await user.sendEmailVerification();
         } catch (_) {}
@@ -216,7 +227,7 @@ class FirebaseBackend implements Backend {
   Future<void> signInWithGoogle() => _guard(() async {
     final provider = GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'});
     final cred = kIsWeb ? await _auth.signInWithPopup(provider) : await _auth.signInWithProvider(provider);
-    await _afterSignIn(cred.user!);
+    await _ensureProfile(cred.user!);
   });
 
   @override
