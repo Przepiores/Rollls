@@ -58,4 +58,22 @@ service cloud.firestore {
     final backend = FirebaseBackend(db: db, auth: auth);
     await expectLater(backend.signInWithEmail('ala@example.com', 'haslo123'), throwsA(anything));
   });
+
+  test('pieczątki i wpis w dzienniku w jednej transakcji', () async {
+    final db = FakeFirebaseFirestore();
+    await db.doc('users/ola').set({'displayName': 'Ola', 'marketingConsent': false, 'stamps': 3, 'rewardsRedeemed': 0});
+    final backend = FirebaseBackend(
+      db: db,
+      auth: MockFirebaseAuth(mockUser: user, signedIn: true),
+    );
+    await backend.addStamps('ola', 2);
+    final card = (await db.doc('users/ola').get()).data()!;
+    expect(card['stamps'], 5);
+    final audit = (await db.doc('auditLog/${card['lastAuditId']}').get()).data()!;
+    expect(audit['uid'], 'ala');
+    expect(audit['path'], 'users/ola');
+    expect(audit['stampsBefore'], 3);
+    expect(audit['stampsAfter'], 5);
+    expect(audit['rewardsAfter'], 0);
+  });
 }

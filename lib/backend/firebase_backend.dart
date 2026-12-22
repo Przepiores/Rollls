@@ -246,6 +246,8 @@ class FirebaseBackend implements Backend {
     final me = _auth.currentUser?.uid;
     final ref = _db.doc('users/$uid');
     await _db.runTransaction((tx) async {
+      // Reguły wymagają, by karta wskazywała wpis dziennika dodany w tej samej transakcji.
+      final audit = _db.collection('auditLog').doc();
       final snap = await tx.get(ref);
       if (!snap.exists) throw StateError('Nie ma klienta $uid');
       final before = Codec.stampCardFrom(snap.data());
@@ -254,13 +256,15 @@ class FirebaseBackend implements Backend {
         'stamps': after.stamps,
         'rewardsRedeemed': after.rewardsRedeemed,
         'lastStampAt': FieldValue.serverTimestamp(),
+        'lastAuditId': audit.id,
       });
-      tx.set(_db.collection('auditLog').doc(), {
+      tx.set(audit, {
         'uid': me,
         'action': action,
         'path': 'users/$uid',
         'stampsBefore': before.stamps,
         'stampsAfter': after.stamps,
+        'rewardsAfter': after.rewardsRedeemed,
         'at': FieldValue.serverTimestamp(),
       });
     });

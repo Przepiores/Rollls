@@ -66,6 +66,8 @@ service cloud.firestore {
     // Profil klienta. Klient zmienia tylko imię i zgodę marketingową.
     // Pieczątki zmienia obsługa: dopisuje od 1 do 5 naraz, najwyżej do 10,
     // a nagrodę wydaje tylko z pełnej karty (10 → 0 i licznik nagród +1).
+    // Każda zmiana karty musi w tym samym zapisie (batch/transakcja) dodać nowy
+    // wpis auditLog, którego id trafia do pola lastAuditId, a liczby się zgadzają.
     match /users/{uid} {
       function profileOk() {
         return request.resource.data.displayName is string && request.resource.data.displayName.size() <= 80
@@ -82,20 +84,40 @@ service cloud.firestore {
       function redeemsReward() {
         return stampsBefore() >= 10 && stampsAfter() == 0 && rewardsAfter() == rewardsBefore() + 1;
       }
+      function auditPath(id) { return /databases/$(database)/documents/auditLog/$(id); }
+      function auditMatches(entry) {
+        return entry.uid == request.auth.uid
+          && entry.path == 'users/' + uid
+          && entry.stampsBefore == stampsBefore()
+          && entry.stampsAfter == stampsAfter()
+          && entry.rewardsAfter == rewardsAfter();
+      }
+      // Wpis musi powstać w tym zapisie (przed nim go nie było), nie można wskazać starego.
+      function audited() {
+        let id = request.resource.data.lastAuditId;
+        return id is string
+          && !exists(auditPath(id))
+          && existsAfter(auditPath(id))
+          && auditMatches(getAfter(auditPath(id)).data);
+      }
 
-      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+      // Pojedynczy profil: właściciel konta albo obsługa po zeskanowaniu kodu.
+      // Listy klientów nie pobiera nikt (list jest zamknięte).
+      allow get: if signedIn() && (request.auth.uid == uid || isStaff());
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['displayName', 'email', 'marketingConsent', 'createdAt'])
         && profileOk()
+        && request.resource.data.get('email', null) == request.auth.token.get('email', null)
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && request.auth.uid == uid
         && changed().hasOnly(['displayName', 'marketingConsent'])
         && profileOk();
       allow update: if isStaff()
-        && changed().hasOnly(['stamps', 'rewardsRedeemed', 'lastStampAt'])
+        && changed().hasOnly(['stamps', 'rewardsRedeemed', 'lastStampAt', 'lastAuditId'])
         && stampsAfter() is int && rewardsAfter() is int
         && request.resource.data.lastStampAt == request.time
-        && (addsStamps() || redeemsReward());
+        && (addsStamps() || redeemsReward())
+        && audited();
     }
 
     // Wszystko inne jest zamknięte.

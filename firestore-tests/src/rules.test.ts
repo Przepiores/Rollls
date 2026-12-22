@@ -8,7 +8,18 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { addDoc, collection, deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore";
 
 let env: RulesTestEnvironment;
 
@@ -45,6 +56,35 @@ const fakeClaim = () => env.authenticatedContext("ktos", { email: "ktos@x.pl", e
 
 const stampUpdate = (stamps: number, rewardsRedeemed: number) => ({ stamps, rewardsRedeemed, lastStampAt: serverTimestamp() });
 
+type Db = ReturnType<ReturnType<RulesTestEnvironment["authenticatedContext"]>["firestore"]>;
+
+/** Zmiana karty tak jak w aplikacji: users/{uid} i nowy wpis auditLog w jednym zapisie. */
+async function changeCard(
+  db: Db,
+  actor: string,
+  uid: string,
+  before: number,
+  stamps: number,
+  rewardsRedeemed: number,
+  audit: Record<string, unknown> = {},
+  userExtra: Record<string, unknown> = {},
+) {
+  const batch = writeBatch(db);
+  const auditRef = doc(collection(db, "auditLog"));
+  batch.update(doc(db, `users/${uid}`), { ...stampUpdate(stamps, rewardsRedeemed), lastAuditId: auditRef.id, ...userExtra });
+  batch.set(auditRef, {
+    uid: actor,
+    action: "addStamps",
+    path: `users/${uid}`,
+    stampsBefore: before,
+    stampsAfter: stamps,
+    rewardsAfter: rewardsRedeemed,
+    at: serverTimestamp(),
+    ...audit,
+  });
+  return batch.commit();
+}
+
 test("menu czyta każdy, zmienia tylko właściciel", async () => {
   await assertSucceeds(getDoc(doc(guest(), "menuItems/gofr")));
   await assertFails(setDoc(doc(guest(), "menuItems/gofr"), { active: false }));
@@ -76,26 +116,62 @@ test("klient nie dopisze sobie pieczątek", async () => {
   await assertFails(getDoc(doc(customer("ola"), "users/ala")));
   await assertSucceeds(updateDoc(doc(customer(), "users/ala"), { marketingConsent: true }));
   await assertFails(updateDoc(doc(customer(), "users/ala"), stampUpdate(4, 0)));
+  await assertFails(changeCard(customer(), "ala", "ala", 3, 4, 0));
   await assertFails(updateDoc(doc(customer(), "users/ala"), { role: "owner" }));
   const profile = { displayName: "Ola", email: "ola@example.com", marketingConsent: false, createdAt: serverTimestamp() };
   await assertFails(setDoc(doc(customer("ola"), "users/ola"), { ...profile, stamps: 10 }));
   await assertSucceeds(setDoc(doc(customer("ola"), "users/ola"), profile));
 });
 
-test("obsługa dopisuje pieczątki w granicach karty", async () => {
+test("e-mail w nowym profilu musi być ten z tokenu", async () => {
+  const profile = { displayName: "Ola", marketingConsent: false, createdAt: serverTimestamp() };
+  await assertFails(setDoc(doc(customer("ola"), "users/ola"), { ...profile, email: "szefowa@gmail.com" }));
+  await assertFails(setDoc(doc(customer("ola"), "users/ola"), { ...profile, email: null }));
+  await assertFails(setDoc(doc(customer("ola"), "users/ola"), profile));
+  await assertSucceeds(setDoc(doc(customer("ola"), "users/ola"), { ...profile, email: "ola@example.com" }));
+});
+
+test("listy klientów nie pobiera nikt", async () => {
+  await assertFails(getDocs(collection(owner(), "users")));
+  await assertFails(getDocs(collection(staff(), "users")));
+  await assertFails(getDocs(collection(customer(), "users")));
   await assertSucceeds(getDoc(doc(staff(), "users/ala")));
-  await assertSucceeds(updateDoc(doc(staff(), "users/ala"), stampUpdate(5, 0)));
-  await assertFails(updateDoc(doc(staff(), "users/ala"), stampUpdate(11, 0)));
-  await assertFails(updateDoc(doc(owner(), "users/ala"), stampUpdate(4, 1)));
-  await assertFails(updateDoc(doc(owner(), "users/ala"), stampUpdate(2, 0)));
-  await assertFails(updateDoc(doc(owner(), "users/ala"), { ...stampUpdate(5, 0), displayName: "Hack" }));
-  await assertSucceeds(updateDoc(doc(owner(), "users/ala"), stampUpdate(10, 0)));
+});
+
+test("obsługa dopisuje pieczątki w granicach karty", async () => {
+  await assertSucceeds(changeCard(staff(), "obsluga", "ala", 3, 5, 0));
+  await assertFails(changeCard(staff(), "obsluga", "ala", 5, 11, 0));
+  await assertFails(changeCard(owner(), "szefowa", "ala", 5, 4, 1));
+  await assertFails(changeCard(owner(), "szefowa", "ala", 5, 2, 0));
+  await assertSucceeds(changeCard(owner(), "szefowa", "ala", 5, 10, 0));
+});
+
+test("zmiana pieczątek bez wpisu w dzienniku jest odrzucana", async () => {
+  // Bez wpisu i bez lastAuditId.
+  await assertFails(updateDoc(doc(owner(), "users/ala"), stampUpdate(4, 0)));
+  // lastAuditId wskazuje wpis, którego nikt nie dodał.
+  await assertFails(updateDoc(doc(owner(), "users/ala"), { ...stampUpdate(4, 0), lastAuditId: "nie-ma" }));
+  // Wpis z innymi liczbami niż zmiana.
+  await assertFails(changeCard(owner(), "szefowa", "ala", 3, 5, 0, { stampsAfter: 4 }));
+  await assertFails(changeCard(owner(), "szefowa", "ala", 2, 5, 0));
+  // Wpis podpisany cudzym uid albo dla innego klienta.
+  await assertFails(changeCard(owner(), "obsluga", "ala", 3, 5, 0));
+  await assertFails(changeCard(owner(), "szefowa", "ala", 3, 5, 0, { path: "users/pelna" }));
+  // Stary wpis z dziennika nie wystarczy: musi powstać w tym samym zapisie.
+  const db = owner();
+  const old = doc(collection(db, "auditLog"));
+  await assertSucceeds(
+    setDoc(old, { uid: "szefowa", action: "x", path: "users/ala", stampsBefore: 3, stampsAfter: 4, rewardsAfter: 0, at: serverTimestamp() }),
+  );
+  await assertFails(updateDoc(doc(db, "users/ala"), { ...stampUpdate(4, 0), lastAuditId: old.id }));
+  // Inne pola przy okazji zmiany karty.
+  await assertFails(changeCard(owner(), "szefowa", "ala", 3, 5, 0, {}, { displayName: "Hack" }));
 });
 
 test("nagroda tylko z pełnej karty", async () => {
-  await assertFails(updateDoc(doc(owner(), "users/ala"), stampUpdate(0, 1)));
-  await assertFails(updateDoc(doc(owner(), "users/pelna"), stampUpdate(0, 3)));
-  await assertSucceeds(updateDoc(doc(owner(), "users/pelna"), stampUpdate(0, 2)));
+  await assertFails(changeCard(owner(), "szefowa", "ala", 3, 0, 1));
+  await assertFails(changeCard(owner(), "szefowa", "pelna", 10, 0, 3));
+  await assertSucceeds(changeCard(owner(), "szefowa", "pelna", 10, 0, 2));
 });
 
 test("dziennik zmian", async () => {
