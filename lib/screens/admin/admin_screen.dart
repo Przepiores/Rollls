@@ -102,17 +102,25 @@ class AdminActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      color: tint(context, color, light: 0.35),
-      margin: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: BrandCard(
+        color: color,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
           child: Row(
             children: [
-              CircleAvatar(radius: 28, backgroundColor: color, foregroundColor: ink, child: Icon(icon, size: 30)),
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: ink, width: 2),
+                ),
+                child: Icon(icon, size: 30, color: ink),
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -124,7 +132,7 @@ class AdminActionTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right),
+              Icon(Icons.chevron_right_rounded, color: accentOn(context, color)),
             ],
           ),
         ),

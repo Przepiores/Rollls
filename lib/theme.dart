@@ -84,11 +84,30 @@ ThemeData buildTheme(Brightness brightness) {
         (s) => IconThemeData(color: s.contains(WidgetState.selected) ? ink : scheme.onSurface),
       ),
     ),
+    // Zwykłe karty (panel sklepu, listy) dostają jasne tło i delikatną lawendową ramkę,
+    // żeby nie zlewały się z tłem. Karty marki rysuje BrandCard (lib/widgets/common.dart).
     cardTheme: CardThemeData(
-      color: scheme.surfaceContainerHighest,
+      color: dark ? nightCard : paper,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: dark ? const Color(0xFF4A3466) : const Color(0xFFDCC8F5), width: 1.5),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: dark ? const Color(0xFF4A3466) : const Color(0xFFE2D2F7), thickness: 1),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: dark ? nightCard : paper,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: dark ? const Color(0xFF4A3466) : const Color(0xFFDCC8F5), width: 1.5),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: scheme.primary, width: 2),
+      ),
     ),
     chipTheme: base.chipTheme.copyWith(
       labelStyle: GoogleFonts.nunito(fontWeight: FontWeight.w700),

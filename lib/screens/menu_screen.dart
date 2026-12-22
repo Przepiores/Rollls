@@ -6,6 +6,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../widgets/category_note.dart';
 import '../widgets/common.dart';
+import '../widgets/swirl.dart';
 
 class MenuScreen extends ConsumerStatefulWidget {
   const MenuScreen({super.key});
@@ -47,7 +48,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                   backgroundColor: tint(context, c.color, light: 0.3, dark: 0.3),
                   labelStyle: Theme.of(context).chipTheme.labelStyle
                       ?.copyWith(color: selected ? ink : Theme.of(context).colorScheme.onSurface),
-                  side: BorderSide(color: c.color, width: 2),
+                  side: BorderSide(color: selected ? ink : c.color, width: 2),
                   onSelected: (_) => setState(() {
                     _category = c.id;
                     _expanded = null;
@@ -66,7 +67,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                   if (entry.$1 == null)
                     for (final item in entry.$2)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.only(bottom: 14),
                         child: _MenuTile(
                           item: item,
                           color: cat.color,
@@ -77,7 +78,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                       )
                   else
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.only(bottom: 14),
                       child: _GroupCard(title: entry.$1!.of(locale), items: entry.$2, color: cat.color, locale: locale),
                     ),
               ],
@@ -158,38 +159,46 @@ class _GroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      color: tint(context, color),
-      shape: outlinedCard(color),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: text.titleMedium),
-            const SizedBox(height: 4),
-            for (final item in items)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(item.name.of(locale), style: text.bodyLarge),
-                          if (item.description != null) Text(item.description!.of(locale), style: text.bodySmall),
-                        ],
-                      ),
+    return BrandCard(
+      color: color,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Kolorowy pasek z nazwą grupy, np. „Oreo”.
+          Container(
+            color: tint(context, color, light: 0.4, dark: 0.4),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            child: Row(
+              children: [
+                Swirl(color: color, size: 22),
+                const SizedBox(width: 8),
+                Expanded(child: Text(title, style: text.titleMedium)),
+              ],
+            ),
+          ),
+          for (final (i, item) in items.indexed) ...[
+            if (i > 0) Divider(height: 1, indent: 14, endIndent: 14, color: color.withValues(alpha: 0.35)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.name.of(locale), style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
+                        if (item.description != null) Text(item.description!.of(locale), style: text.bodySmall),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Text(item.priceLabel, style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w800)),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  PricePill(item.priceLabel, color: color),
+                ],
               ),
+            ),
           ],
-        ),
+          const SizedBox(height: 4),
+        ],
       ),
     );
   }
@@ -212,55 +221,63 @@ class _MenuTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      color: tint(context, color),
-      shape: outlinedCard(color),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: AnimatedSize(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (item.badges.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Wrap(spacing: 6, children: [for (final b in item.badges) BadgeChip(b)]),
-                            ),
-                          Text(item.name.of(locale), style: text.titleMedium),
-                          Text(item.priceLabel, style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w800)),
-                        ],
-                      ),
+    return BrandCard(
+      color: color,
+      onTap: onTap,
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  if (item.image != null)
+                    SizedBox.square(
+                      dimension: 48,
+                      child: ProductImage(item: item, color: color, radius: 24),
+                    )
+                  else
+                    SwirlAvatar(color: color, size: 48),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (item.badges.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Wrap(spacing: 6, children: [for (final b in item.badges) BadgeChip(b)]),
+                          ),
+                        Text(item.name.of(locale), style: text.titleMedium),
+                      ],
                     ),
-                    AnimatedRotation(
-                      turns: expanded ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 250),
-                      child: const Icon(Icons.expand_more),
-                    ),
-                  ],
-                ),
-                if (expanded) ...[
-                  const SizedBox(height: 8),
-                  if (item.description != null) Text(item.description!.of(locale), style: text.bodyMedium),
-                  for (final line in item.priceDetails(locale))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(line, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  PricePill(item.priceLabel, color: color),
+                  const SizedBox(width: 6),
+                  AnimatedRotation(
+                    turns: expanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 250),
+                    child: Icon(Icons.expand_more_rounded, color: accentOn(context, color)),
+                  ),
                 ],
+              ),
+              if (expanded) ...[
+                const SizedBox(height: 10),
+                Divider(height: 1, color: color.withValues(alpha: 0.35)),
+                const SizedBox(height: 8),
+                if (item.description != null) Text(item.description!.of(locale), style: text.bodyMedium),
+                for (final line in item.priceDetails(locale))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(line, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  ),
               ],
-            ),
+            ],
           ),
         ),
       ),
